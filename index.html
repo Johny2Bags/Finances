@@ -1,356 +1,377 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area 
-} from 'recharts';
-import { 
-  Plus, Trash2, TrendingUp, Landmark, ShieldCheck, ArrowUpCircle, Info, Calculator, DollarSign, PlusCircle
-} from 'lucide-react';
+// ... existing code ...
+  const [passphraseConfirm, setPassphraseConfirm] = useState('');
+  const [pendingBuffer, setPendingBuffer] = useState(null);
+  const [encFileHandle, setEncFileHandle] = useState(null);
+  const [linkedFileName, setLinkedFileName] = useState('');
+  const fileInputRef = useRef(null);
 
-const App = () => {
-  // --- State Management ---
-  const [debts, setDebts] = useState([
-    { id: 1, name: 'Primary Mortgage', balance: 250000, rate: 5.5, minPayment: 1419 },
-    { id: 2, name: 'Car Loan', balance: 15000, rate: 7.2, minPayment: 350 }
-  ]);
-
-  const [savings, setSavings] = useState([
-    { id: 1, name: 'High Yield Savings', balance: 10000, rate: 4.5 },
-    { id: 2, name: 'Index Fund', balance: 5000, rate: 8.0 }
-  ]);
-
-  const [extraCash, setExtraCash] = useState(500);
-
-  // --- Form States ---
-  const [showDebtForm, setShowDebtForm] = useState(false);
-  const [showSaveForm, setShowSaveForm] = useState(false);
-  const [newEntry, setNewEntry] = useState({ name: '', balance: '', rate: '', minPayment: '' });
-
-  // --- Actions ---
-  const addDebt = () => {
-    if (!newEntry.name || !newEntry.balance) return;
-    setDebts([...debts, { 
-      id: Date.now(), 
-      name: newEntry.name, 
-      balance: parseFloat(newEntry.balance), 
-      rate: parseFloat(newEntry.rate) || 0, 
-      minPayment: parseFloat(newEntry.minPayment) || 0 
-    }]);
-    setNewEntry({ name: '', balance: '', rate: '', minPayment: '' });
-    setShowDebtForm(false);
-  };
-
-  const addSaving = () => {
-    if (!newEntry.name || !newEntry.balance) return;
-    setSavings([...savings, { 
-      id: Date.now(), 
-      name: newEntry.name, 
-      balance: parseFloat(newEntry.balance), 
-      rate: parseFloat(newEntry.rate) || 0 
-    }]);
-    setNewEntry({ name: '', balance: '', rate: '', minPayment: '' });
-    setShowSaveForm(false);
-  };
-
-  // --- Recommendations Logic ---
-  const recommendation = useMemo(() => {
-    if (debts.length === 0 && savings.length === 0) return null;
-    const highestDebt = [...debts].sort((a, b) => b.rate - a.rate)[0];
-    const highestSavings = [...savings].sort((a, b) => b.rate - a.rate)[0];
-
-    if (!highestDebt) return { action: "Keep Saving", reason: "No debts found! Focus on your highest return investments.", icon: <TrendingUp /> };
-
-    const debtRate = highestDebt.rate;
-    const savingsRate = highestSavings ? highestSavings.rate : 0;
-
-    if (debtRate > savingsRate) {
-      return {
-        action: `Pay extra toward ${highestDebt.name}`,
-        reason: `Your debt interest (${debtRate}%) is costing you more than your investments are earning (${savingsRate}%). Clear this first.`,
-        icon: <ArrowUpCircle className="text-orange-500" />
-      };
-    } else {
-      return {
-        action: `Invest extra in ${highestSavings?.name || 'Savings'}`,
-        reason: `Your investment return (${savingsRate}%) is currently beating your debt interest (${debtRate}%).`,
-        icon: <TrendingUp className="text-emerald-500" />
-      };
+  // --- Core Financial State (starts cleanly with your working structure) ---
+// ... existing code ...
+  const [estateInfo, setEstateInfo] = useState({
+    executors: '',
+    keyLocations: '',
+    notes: ''
+  });
+  const [taxman, setTaxman] = useState({
+    taxYear: '2026/27',
+    notes: '',
+    checklist: {
+      rentalStatements: false,
+      mortgageInterest: false,
+      repairReceipts: false,
+      safetyCerts: false,
+      sa105Submitted: false
     }
-  }, [debts, savings]);
+  });
+  const [filterAccountId, setFilterAccountId] = useState('');
+  const [filterPropertyId, setFilterPropertyId] = useState('');
+  const [iceAccounts, setIceAccounts] = useState([]);
+  const [newIceAccount, setNewIceAccount] = useState({
+    accountName: '',
+    bank: '',
+    sortCode: '',
+    accountNumber: '',
+    cardNumber: ''
+  });
+  const [csvImportBucket, setCsvImportBucket] = useState('JE');
+  const [csvImportAccountId, setCsvImportAccountId] = useState('');
+  const csvFileInputRef = useRef(null);
+  const buckets = ['All', 'JE', 'KB', 'LE', 'JE Jr', 'Rental income and losses', 'Taxman'];
 
-  // --- Projection Logic (Advanced) ---
-  const projectionData = useMemo(() => {
-    let currentDebts = debts.map(d => ({ ...d }));
-    let currentSavingsTotal = savings.reduce((sum, s) => sum + s.balance, 0);
-    const avgSavingsRate = savings.length > 0 
-      ? savings.reduce((sum, s) => sum + s.rate, 0) / savings.length 
-      : 0;
+  // --- Restored Household & Personal Finance State ---
+// ... existing code ...
+  const triggerLoadEnc = async () => {
+    if (window.showOpenFilePicker) {
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{ description: 'Encrypted Finance Backup', accept: { 'application/octet-stream': ['.enc', '.bin'] } }]
+        });
+        setEncFileHandle(handle);
+        const file = await handle.getFile();
+        setLinkedFileName(file.name);
+        setPendingBuffer(await file.arrayBuffer());
+        setPassphrase('');
+        setCryptoModal({ open: true, mode: 'decrypt' });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (fileInputRef.current) fileInputRef.current.click();
+  };
 
-    const data = [];
-    
-    for (let i = 0; i <= 24; i++) {
-      const totalRemainingDebt = currentDebts.reduce((sum, d) => sum + d.balance, 0);
-      data.push({
-        month: i === 0 ? 'Now' : `M${i}`,
-        Debt: Math.round(totalRemainingDebt),
-        Savings: Math.round(currentSavingsTotal)
-      });
-
-      // 1. Apply Savings Growth
-      currentSavingsTotal *= (1 + (avgSavingsRate / 100 / 12));
-
-      // 2. Process Debts
-      let monthlyExtra = extraCash;
-      
-      // Sort debts by interest rate for Avalanche method
-      currentDebts.sort((a, b) => b.rate - a.rate);
-
-      currentDebts = currentDebts.map(d => {
-        if (d.balance <= 0) return d;
-        
-        // Add interest
-        const interest = d.balance * (d.rate / 100 / 12);
-        let balance = d.balance + interest;
-        
-        // Subtract min payment
-        const pay = Math.min(balance, d.minPayment);
-        balance -= pay;
-        
-        return { ...d, balance };
-      });
-
-      // 3. Apply Extra Cash to highest interest debt
-      for (let d of currentDebts) {
-        if (monthlyExtra <= 0) break;
-        if (d.balance > 0) {
-          const extraPay = Math.min(d.balance, monthlyExtra);
-          d.balance -= extraPay;
-          monthlyExtra -= extraPay;
+  const onFileSelected = (e) => {
+// ... existing code ...
+      try {
+        const payload = {
+          debts, savings, debitAccounts, recurringBills, savingsGoals, categories,
+          extraCash, properties, transactions, estateInfo, taxman, iceAccounts
+        };
+        const blob = await encryptObject(payload, passphrase);
+        const suggestedName = `finance-backup-${new Date().toISOString().slice(0, 10)}.enc`;
+        if (encFileHandle && encFileHandle.createWritable) {
+          try {
+            const writable = await encFileHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            setCryptoModal({ open: false, mode: 'encrypt' });
+            showNotice(`Saved directly to ${encFileHandle.name || suggestedName}`);
+            return;
+          } catch (err) {
+            setEncFileHandle(null);
+          }
         }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = suggestedName;
+        a.click();
+        URL.revokeObjectURL(url);
+        setCryptoModal({ open: false, mode: 'encrypt' });
+        showNotice('Encrypted .enc backup downloaded!');
+      } catch (err) {
+        showNotice('Encryption failed.');
       }
-
-      // 4. If debt is 0, add leftover extra cash to savings
-      if (monthlyExtra > 0) {
-        currentSavingsTotal += monthlyExtra;
+    } else {
+      try {
+        const loaded = await decryptBuffer(pendingBuffer, passphrase);
+        setDebts(Array.isArray(loaded.debts) ? loaded.debts : []);
+        setSavings(Array.isArray(loaded.savings) ? loaded.savings : []);
+        setDebitAccounts(Array.isArray(loaded.debitAccounts) ? loaded.debitAccounts : []);
+        setRecurringBills(Array.isArray(loaded.recurringBills) ? loaded.recurringBills : []);
+        setSavingsGoals(Array.isArray(loaded.savingsGoals) ? loaded.savingsGoals : []);
+        if (Array.isArray(loaded.categories) && loaded.categories.length) setCategories(loaded.categories);
+        setExtraCash(typeof loaded.extraCash === 'number' ? loaded.extraCash : 500);
+        setProperties(Array.isArray(loaded.properties) ? loaded.properties : []);
+        setTransactions(Array.isArray(loaded.transactions) ? loaded.transactions : []);
+        setEstateInfo(loaded.estateInfo || { executors: '', keyLocations: '', notes: '' });
+        if (loaded.taxman) setTaxman(loaded.taxman);
+        setIceAccounts(Array.isArray(loaded.iceAccounts) ? loaded.iceAccounts : []);
+        setCryptoModal({ open: false, mode: 'decrypt' });
+        setIsLocked(false);
+        showNotice('Encrypted backup unlocked!');
+      } catch (err) {
+        showNotice('Wrong passphrase or corrupted file.');
       }
     }
-    return data;
-  }, [debts, savings, extraCash]);
+  };
 
-  const totalDebt = debts.reduce((sum, d) => sum + d.balance, 0);
-  const totalSavings = savings.reduce((sum, s) => sum + s.balance, 0);
+  const handleStartBlank = () => {
+    setDebts([]);
+    setSavings([]);
+    setDebitAccounts([]);
+    setRecurringBills([]);
+    setSavingsGoals([]);
+    setProperties([]);
+    setTransactions([]);
+    setIceAccounts([]);
+    setEstateInfo({ executors: '', keyLocations: '', notes: '' });
+    setTaxman({
+      taxYear: '2026/27',
+      notes: '',
+      checklist: {
+        rentalStatements: false,
+        mortgageInterest: false,
+        repairReceipts: false,
+        safetyCerts: false,
+        sa105Submitted: false
+      }
+    });
+    setEncFileHandle(null);
+    setLinkedFileName('');
+    setIsLocked(false);
+    showNotice('Started with a blank encrypted workspace.');
+  };
 
-  // --- UI Components ---
-  const Card = ({ title, children, icon, onAdd }) => (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full">
-      <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-        <h3 className="font-semibold text-slate-700 flex items-center gap-2">
-          {icon} {title}
-        </h3>
-        {onAdd && (
-          <button onClick={onAdd} className="text-indigo-600 hover:text-indigo-800 transition-colors">
-            <PlusCircle size={20} />
-          </button>
+  const addIceAccount = (e) => {
+    e.preventDefault();
+    if (!newIceAccount.accountName || !newIceAccount.bank) return;
+    setIceAccounts([...iceAccounts, { id: 'ice_' + Date.now(), ...newIceAccount }]);
+    setNewIceAccount({ accountName: '', bank: '', sortCode: '', accountNumber: '', cardNumber: '' });
+    showNotice('ICE account detail added.');
+  };
+
+  const handleCsvUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = String(ev.target?.result || '');
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) {
+        showNotice('CSV appears empty or missing rows.');
+        return;
+      }
+      const imported = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+        if (cols.length < 3) continue;
+        const date = cols[0] || new Date().toISOString().slice(0, 10);
+        const description = cols[1] || 'CSV Import';
+        const rawAmt = parseFloat(cols[2].replace(/[£,]/g, ''));
+        if (isNaN(rawAmt)) continue;
+        imported.push({
+          id: `csv_${Date.now()}_${i}`,
+          date,
+          description,
+          amount: Math.abs(rawAmt),
+          type: rawAmt >= 0 ? 'income' : 'expense',
+          category: 'Misc',
+          bucket: csvImportBucket,
+          accountId: csvImportAccountId,
+          propertyId: ''
+        });
+      }
+      if (imported.length) {
+        setTransactions(prev => [...imported, ...prev]);
+        showNotice(`Imported ${imported.length} transactions into ${csvImportBucket}.`);
+      } else {
+        showNotice('Could not parse transactions. Ensure Date, Description, Amount columns.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const totalRentalIncome = propertySummaries.reduce((sum, p) => sum + p.rent, 0);
+        {/* ================= LOCK / SPLASH SCREEN ================= */}
+        {isLocked && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-sm p-4">
+            <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center text-white shadow-2xl space-y-6">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center">
+                <ShieldCheck size={32} />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">Private Finance Vault</h2>
+                <p className="text-sm text-slate-400 mt-1">
+                  USB-ready &amp; AES-256 encrypted. No financial data is shown until you unlock a backup or start blank.
+                </p>
+              </div>
+              <div className="space-y-3">
+                <button
+                  onClick={triggerLoadEnc}
+                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-sm transition-colors"
+                >
+                  Open Encrypted Backup (.enc)
+                </button>
+                <button
+                  onClick={handleStartBlank}
+                  className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-semibold text-sm transition-colors"
+                >
+                  Start Blank Workspace
+                </button>
+              </div>
+            </div>
+          </div>
         )}
-      </div>
-      <div className="p-6 flex-1">{children}</div>
-    </div>
-  );
 
-  return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-900">
-      <div className="max-w-6xl mx-auto space-y-8">
-        
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-800 tracking-tight">Financial Freedom Dashboard</h1>
-            <p className="text-slate-500">Managing debt and maximizing growth.</p>
-          </div>
-          <div className="bg-white px-6 py-3 rounded-xl border border-slate-200 shadow-sm">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Net Worth</p>
-            <p className={`text-2xl font-black ${totalSavings - totalDebt >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-              ${(totalSavings - totalDebt).toLocaleString()}
-            </p>
-          </div>
-        </header>
-
-        {/* Smart Recommendation Card */}
-        <div className="bg-gradient-to-r from-indigo-600 to-violet-700 rounded-2xl p-6 text-white shadow-xl flex flex-col md:flex-row items-center gap-6">
-          <div className="bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
-            <Calculator size={32} />
-          </div>
-          <div className="flex-1 text-center md:text-left">
-            <h2 className="text-lg font-bold opacity-90">Strategic Advice</h2>
-            <p className="text-2xl font-bold leading-tight">{recommendation?.action}</p>
-            <p className="text-indigo-100 text-sm mt-1">{recommendation?.reason}</p>
-          </div>
-          <div className="px-6 py-3 bg-white/10 border border-white/20 rounded-xl flex items-center gap-2">
-            <Info size={16} />
-            <span className="text-sm font-medium">Interest-Rate Optimized</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          
-          {/* Debts Section */}
-          <div className="space-y-6">
-            <Card 
-              title="Debts & Mortgages" 
-              icon={<Landmark size={20} className="text-rose-500" />}
-              onAdd={() => setShowDebtForm(true)}
-            >
-              {showDebtForm && (
-                <div className="mb-6 p-4 bg-slate-50 rounded-lg border border-indigo-100 space-y-3">
-                  <input placeholder="Name (e.g. Mortgage)" className="w-full p-2 border rounded" value={newEntry.name} onChange={e => setNewEntry({...newEntry, name: e.target.value})} />
-                  <div className="grid grid-cols-3 gap-2">
-                    <input placeholder="Balance" type="number" className="p-2 border rounded" value={newEntry.balance} onChange={e => setNewEntry({...newEntry, balance: e.target.value})} />
-                    <input placeholder="Rate %" type="number" className="p-2 border rounded" value={newEntry.rate} onChange={e => setNewEntry({...newEntry, rate: e.target.value})} />
-                    <input placeholder="Min Pay" type="number" className="p-2 border rounded" value={newEntry.minPayment} onChange={e => setNewEntry({...newEntry, minPayment: e.target.value})} />
-                  </div>
-                  <div className="flex gap-2">
-                    <button onClick={addDebt} className="flex-1 bg-indigo-600 text-white py-2 rounded font-bold">Add</button>
-                    <button onClick={() => setShowDebtForm(false)} className="px-4 py-2 text-slate-500">Cancel</button>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-3">
-                {debts.map(debt => (
-                  <div key={debt.id} className="group flex items-center justify-between p-4 bg-white rounded-xl border border-slate-100 hover:border-rose-200 transition-all shadow-sm">
-                    <div>
-                      <p className="font-bold text-slate-800">{debt.name}</p>
-                      <p className="text-xs text-slate-400 font-medium uppercase tracking-tighter">
-                        {debt.rate}% Interest · Min ${debt.minPayment}/mo
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <p className="font-mono font-bold text-rose-600 text-lg">${Math.round(debt.balance).toLocaleString()}</p>
-                      <button 
-                        onClick={() => setDebts(debts.filter(d => d.id !== debt.id))}
-                        className="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
+        {/* ================= LEDGER TAB ================= */}
+        {activeTab === 'ledger' && (
+          <Card title="Transactions Ledger (Linked to Accounts & Properties)" icon={<ArrowLeftRight size={20} className="text-indigo-500" />}>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="flex flex-wrap gap-1.5">
+                {buckets.map(b => (
+                  <button
+                    key={b}
+                    onClick={() => setActiveBucket(b)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                      activeBucket === b ? 'bg-indigo-600 text-white border-indigo-600' : 'text-slate-500 border-slate-300 dark:border-slate-700'
+                    }`}
+                  >
+                    {b}
+                  </button>
                 ))}
               </div>
-            </Card>
-
-            <Card 
-              title="Savings & Assets" 
-              icon={<ShieldCheck size={20} className="text-emerald-500" />}
-              onAdd={() => setShowSaveForm(true)}
-            >
-              {showSaveForm && (
-                <div className="mb-6 p-4 bg-slate-50 rounded-lg border border-indigo-100 space-y-3">
-                  <input placeholder="Name (e.g. ISA)" className="w-full p-2 border rounded" value={newEntry.name} onChange={e => setNewEntry({...newEntry, name: e.target.value})} />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input placeholder="Balance" type="number" className="p-2 border rounded" value={newEntry.balance} onChange={e => setNewEntry({...newEntry, balance: e.target.value})} />
-                    <input placeholder="Ann. Return %" type="number" className="p-2 border rounded" value={newEntry.rate} onChange={e => setNewEntry({...newEntry, rate: e.target.value})} />
-                  </div>
-                  <div className="flex gap-2">
-                    <button onClick={addSaving} className="flex-1 bg-indigo-600 text-white py-2 rounded font-bold">Add</button>
-                    <button onClick={() => setShowSaveForm(false)} className="px-4 py-2 text-slate-500">Cancel</button>
-                  </div>
-                </div>
-              )}
-              <div className="space-y-3">
-                {savings.map(save => (
-                  <div key={save.id} className="group flex items-center justify-between p-4 bg-white rounded-xl border border-slate-100 hover:border-emerald-200 transition-all shadow-sm">
-                    <div>
-                      <p className="font-bold text-slate-800">{save.name}</p>
-                      <p className="text-xs text-slate-400 font-medium uppercase tracking-tighter">{save.rate}% Est. Return</p>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <p className="font-mono font-bold text-emerald-600 text-lg">${Math.round(save.balance).toLocaleString()}</p>
-                      <button 
-                        onClick={() => setSavings(savings.filter(s => s.id !== save.id))}
-                        className="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <select className={`${inputCls} py-1 px-2 text-xs`} value={csvImportBucket} onChange={e => setCsvImportBucket(e.target.value)} title="Bucket for CSV import">
+                  {buckets.filter(b => b !== 'All').map(b => <option key={b} value={b}>CSV → {b}</option>)}
+                </select>
+                <select className={`${inputCls} py-1 px-2 text-xs`} value={csvImportAccountId} onChange={e => setCsvImportAccountId(e.target.value)} title="Account for CSV import">
+                  <option value="">CSV Account (Optional)</option>
+                  {allAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+                <input ref={csvFileInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvUpload} />
+                <button
+                  type="button"
+                  onClick={() => csvFileInputRef.current?.click()}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg text-xs font-semibold"
+                >
+                  Upload CSV
+                </button>
+                <select className={`${inputCls} py-1 px-2 text-xs`} value={filterAccountId} onChange={e => setFilterAccountId(e.target.value)}>
+                  <option value="">All Accounts</option>
+                  {allAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+                <select className={`${inputCls} py-1 px-2 text-xs`} value={filterPropertyId} onChange={e => setFilterPropertyId(e.target.value)}>
+                  <option value="">All Properties</option>
+                  {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <form onSubmit={addCategory} className="flex gap-1.5">
+                  <input placeholder="New category..." className={`${inputCls} py-1 px-2 text-xs`} value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} />
+                  <button type="submit" className="bg-slate-700 text-white px-2.5 py-1 rounded-lg text-xs font-semibold">+ Cat</button>
+                </form>
               </div>
-            </Card>
-          </div>
-
-          {/* Controls & Projection */}
+            </div>
+// ... existing code ...
+        {/* ================= RENTAL & TAX (SA105) TAB ================= */}
+        {activeTab === 'properties' && (
           <div className="space-y-6">
-            <Card title="Monthly Allocation" icon={<DollarSign size={20} className="text-indigo-500" />}>
-              <div className="space-y-6">
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-slate-600 text-sm font-bold">Extra Monthly Cash</span>
-                    <span className="font-mono font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full text-lg">
-                      ${extraCash}
-                    </span>
-                  </div>
-                  <input 
-                    type="range" 
-                    min="0" 
-                    max="5000" 
-                    step="50"
-                    value={extraCash}
-                    onChange={(e) => setExtraCash(parseInt(e.target.value))}
-                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
-                  />
-                  <div className="flex justify-between mt-2 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
-                    <span>Low</span>
-                    <span>Aggressive</span>
-                  </div>
+            <Card title="Rental & Tax (SA105)" icon={<Landmark size={20} className="text-indigo-500" />}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                  <p className="text-xs text-slate-400">Total Rental Income</p>
+                  <p className="text-xl font-bold">£{totalRentalIncome.toLocaleString()}</p>
                 </div>
-                
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex gap-3">
-                  <div className="text-indigo-500 mt-1"><Info size={18}/></div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    The chart below projects your balances over the next 24 months. It assumes 
-                    you pay minimums on everything and apply the <strong>${extraCash}</strong> extra cash 
-                    to whatever is recommended above.
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card title="24-Month Projection" icon={<TrendingUp size={20} className="text-slate-400" />}>
-              <div className="h-[320px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={projectionData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorDebt" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.2}/>
-                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
-                      </linearGradient>
-                      <linearGradient id="colorSavings" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.2}/>
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#94a3b8'}} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#94a3b8'}} />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}
-                      formatter={(value) => [`$${value.toLocaleString()}`, '']}
-                    />
-                    <Legend iconType="circle" wrapperStyle={{paddingTop: '20px'}} />
-                    <Area type="monotone" dataKey="Debt" stroke="#ef4444" fillOpacity={1} fill="url(#colorDebt)" strokeWidth={4} />
-                    <Area type="monotone" dataKey="Savings" stroke="#10b981" fillOpacity={1} fill="url(#colorSavings)" strokeWidth={4} />
-                  </AreaChart>
-                </ResponsiveContainer>
               </div>
             </Card>
           </div>
+        )}
 
-        </div>
+        {/* ================= ESTATE & EMERGENCY (ICE) TAB ================= */}
+        {activeTab === 'estate' && (
+          <div className="space-y-6">
+            <Card title="ICE Account Details Vault (Stored in .enc)" icon={<ShieldCheck size={20} className="text-indigo-500" />}>
+              <form onSubmit={addIceAccount} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 mb-4">
+                <input
+                  placeholder="Account Name *"
+                  className={inputCls}
+                  value={newIceAccount.accountName}
+                  onChange={e => setNewIceAccount({ ...newIceAccount, accountName: e.target.value })}
+                  required
+                />
+                <input
+                  placeholder="Bank *"
+                  className={inputCls}
+                  value={newIceAccount.bank}
+                  onChange={e => setNewIceAccount({ ...newIceAccount, bank: e.target.value })}
+                  required
+                />
+                <input
+                  placeholder="Sort Code (00-00-00)"
+                  className={inputCls}
+                  value={newIceAccount.sortCode}
+                  onChange={e => setNewIceAccount({ ...newIceAccount, sortCode: e.target.value })}
+                />
+                <input
+                  placeholder="Account No."
+                  className={inputCls}
+                  value={newIceAccount.accountNumber}
+                  onChange={e => setNewIceAccount({ ...newIceAccount, accountNumber: e.target.value })}
+                />
+                <input
+                  placeholder="Long Card No. (if CC)"
+                  className={inputCls}
+                  value={newIceAccount.cardNumber}
+                  onChange={e => setNewIceAccount({ ...newIceAccount, cardNumber: e.target.value })}
+                />
+                <button type="submit" className="bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold text-sm px-4 py-2">
+                  + Add ICE Account
+                </button>
+              </form>
 
-        <footer className="text-center text-slate-400 text-xs pb-12 pt-8 border-t border-slate-200">
-          Wealth Dashboard Framework &copy; {new Date().getFullYear()} · All calculations are estimates based on user inputs.
-        </footer>
-      </div>
-    </div>
-  );
-};
-
-export default App;
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-700 text-left text-xs uppercase text-slate-400">
+                      <th className="py-2 pr-3">Account Name</th>
+                      <th className="py-2 pr-3">Bank</th>
+                      <th className="py-2 pr-3">Sort Code</th>
+                      <th className="py-2 pr-3">Account No.</th>
+                      <th className="py-2 pr-3">Long Card No.</th>
+                      <th className="py-2 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {iceAccounts.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-6 text-center text-slate-400 text-xs">
+                          No ICE account details saved yet. Add accounts above—they are encrypted inside your .enc file.
+                        </td>
+                      </tr>
+                    ) : (
+                      iceAccounts.map(acc => (
+                        <tr key={acc.id} className="border-b border-slate-100 dark:border-slate-800">
+                          <td className="py-2.5 pr-3 font-semibold">{acc.accountName}</td>
+                          <td className="py-2.5 pr-3">{acc.bank}</td>
+                          <td className="py-2.5 pr-3 font-mono text-xs">{acc.sortCode || '—'}</td>
+                          <td className="py-2.5 pr-3 font-mono text-xs">{acc.accountNumber || '—'}</td>
+                          <td className="py-2.5 pr-3 font-mono text-xs">{acc.cardNumber || '—'}</td>
+                          <td className="py-2.5 text-right">
+                            <button
+                              onClick={() => setIceAccounts(iceAccounts.filter(i => i.id !== acc.id))}
+                              className="text-slate-400 hover:text-rose-500"
+                              title="Remove"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        )}
+// ... existing code ...
