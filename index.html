@@ -1,377 +1,682 @@
-// ... existing code ...
-  const [passphraseConfirm, setPassphraseConfirm] = useState('');
-  const [pendingBuffer, setPendingBuffer] = useState(null);
-  const [encFileHandle, setEncFileHandle] = useState(null);
-  const [linkedFileName, setLinkedFileName] = useState('');
-  const fileInputRef = useRef(null);
-
-  // --- Core Financial State (starts cleanly with your working structure) ---
-// ... existing code ...
-  const [estateInfo, setEstateInfo] = useState({
-    executors: '',
-    keyLocations: '',
-    notes: ''
-  });
-  const [taxman, setTaxman] = useState({
-    taxYear: '2026/27',
-    notes: '',
-    checklist: {
-      rentalStatements: false,
-      mortgageInterest: false,
-      repairReceipts: false,
-      safetyCerts: false,
-      sa105Submitted: false
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Household &amp; Personal Finance Vault (Offline USB)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --amber: #d97706;
     }
-  });
-  const [filterAccountId, setFilterAccountId] = useState('');
-  const [filterPropertyId, setFilterPropertyId] = useState('');
-  const [iceAccounts, setIceAccounts] = useState([]);
-  const [newIceAccount, setNewIceAccount] = useState({
-    accountName: '',
-    bank: '',
-    sortCode: '',
-    accountNumber: '',
-    cardNumber: ''
-  });
-  const [csvImportBucket, setCsvImportBucket] = useState('JE');
-  const [csvImportAccountId, setCsvImportAccountId] = useState('');
-  const csvFileInputRef = useRef(null);
-  const buckets = ['All', 'JE', 'KB', 'LE', 'JE Jr', 'Rental income and losses', 'Taxman'];
-
-  // --- Restored Household & Personal Finance State ---
-// ... existing code ...
-  const triggerLoadEnc = async () => {
-    if (window.showOpenFilePicker) {
-      try {
-        const [handle] = await window.showOpenFilePicker({
-          types: [{ description: 'Encrypted Finance Backup', accept: { 'application/octet-stream': ['.enc', '.bin'] } }]
-        });
-        setEncFileHandle(handle);
-        const file = await handle.getFile();
-        setLinkedFileName(file.name);
-        setPendingBuffer(await file.arrayBuffer());
-        setPassphrase('');
-        setCryptoModal({ open: true, mode: 'decrypt' });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
+    body.dark {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
     }
-    if (fileInputRef.current) fileInputRef.current.click();
-  };
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 1.4rem; }
+    .brand p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 8px 13px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .btn-rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card h3 { margin: 0 0 12px; font-size: 1rem; }
+    .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .kpi-value { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+    .text-emerald { color: var(--emerald); }
+    .text-rose { color: var(--rose); }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end;
+    }
+    label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.85rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem;
+      font-weight: 600; background: var(--surface-2); color: var(--text);
+    }
+    .section { display: none; }
+    .section.active { display: block; }
+    /* Splash / Lock Screen */
+    #lock-screen {
+      position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,0.96);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lock-card {
+      width: 100%; max-width: 420px; background: #1e293b; color: #f8fafc;
+      border: 1px solid #334155; border-radius: 16px; padding: 28px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .lock-card h2 { margin: 0 0 8px; }
+    .lock-card p { margin: 0 0 20px; color: #94a3b8; font-size: 0.88rem; }
+    .lock-card .btn { width: 100%; padding: 12px; margin-bottom: 10px; font-size: 0.9rem; }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 1100; background: rgba(0,0,0,0.6);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px;
+    }
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 1200;
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 0.84rem; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .status-note { font-size: 0.75rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <!-- Mandatory Lock / Splash Screen -->
+  <div id="lock-screen">
+    <div class="lock-card">
+      <h2>Private Finance Vault</h2>
+      <p>100% offline &amp; USB-ready. No financial data is shown until you decrypt your <strong>.enc</strong> backup or start blank.</p>
+      <button class="btn btn-primary" onclick="triggerLoadEnc()">Open Encrypted Backup (.enc)</button>
+      <button class="btn" style="background:#334155;color:#fff;border-color:#475569;" onclick="startBlank()">Start Blank Workspace</button>
+    </div>
+  </div>
 
-  const onFileSelected = (e) => {
-// ... existing code ...
-      try {
-        const payload = {
-          debts, savings, debitAccounts, recurringBills, savingsGoals, categories,
-          extraCash, properties, transactions, estateInfo, taxman, iceAccounts
-        };
-        const blob = await encryptObject(payload, passphrase);
-        const suggestedName = `finance-backup-${new Date().toISOString().slice(0, 10)}.enc`;
-        if (encFileHandle && encFileHandle.createWritable) {
-          try {
-            const writable = await encFileHandle.createWritable();
-            await writable.write(blob);
-            await writable.close();
-            setCryptoModal({ open: false, mode: 'encrypt' });
-            showNotice(`Saved directly to ${encFileHandle.name || suggestedName}`);
-            return;
-          } catch (err) {
-            setEncFileHandle(null);
-          }
+  <!-- Passphrase Modal -->
+  <div id="crypto-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="crypto-title" style="margin-top:0;">Encrypt Backup</h3>
+      <form onsubmit="handleCryptoSubmit(event)">
+        <div style="margin-bottom:10px;">
+          <label>Passphrase</label>
+          <input type="password" id="crypto-pass" required autocomplete="off" />
+        </div>
+        <div id="crypto-confirm-wrap" style="margin-bottom:14px;">
+          <label>Confirm Passphrase</label>
+          <input type="password" id="crypto-pass-confirm" autocomplete="off" />
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="btn" onclick="closeCryptoModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="crypto-submit-btn">Save .enc</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <input type="file" id="enc-file-input" accept=".enc,.bin" style="display:none;" onchange="onEncFileInput(event)" />
+  <input type="file" id="csv-file-input" accept=".csv,text/csv" style="display:none;" onchange="onCsvFileInput(event)" />
+
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Household &amp; Personal Finance Vault</h1>
+        <p class="status-note" id="linked-note">Offline USB mode · Not yet saved to an .enc file</p>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="toggleTheme()">Light / Dark</button>
+        <button class="btn" onclick="triggerLoadEnc()">Load .enc</button>
+        <button class="btn btn-emerald" onclick="openCryptoModal('encrypt')">Save .enc</button>
+        <button class="btn btn-rose" onclick="lockApp()">Lock</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+      <button class="tab-btn" data-tab="accounts" onclick="switchTab('accounts')">Accounts &amp; Mortgages</button>
+      <button class="tab-btn" data-tab="ledger" onclick="switchTab('ledger')">Transactions &amp; CSV</button>
+      <button class="tab-btn" data-tab="properties" onclick="switchTab('properties')">Rental &amp; Tax (SA105)</button>
+      <button class="tab-btn" data-tab="ice" onclick="switchTab('ice')">ICE / Emergency Info</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard" class="section active">
+      <div class="grid">
+        <div class="card"><div class="kpi-label">Total Income</div><div class="kpi-value text-emerald" id="kpi-income">£0.00</div></div>
+        <div class="card"><div class="kpi-label">Total Expenses</div><div class="kpi-value text-rose" id="kpi-expense">£0.00</div></div>
+        <div class="card"><div class="kpi-label">Net Cashflow</div><div class="kpi-value" id="kpi-net">£0.00</div></div>
+        <div class="card"><div class="kpi-label">Total Accounts Balance</div><div class="kpi-value" id="kpi-balance">£0.00</div></div>
+      </div>
+      <div class="card">
+        <h3>Quick Add Transaction</h3>
+        <form class="form-grid" onsubmit="addTransaction(event)">
+          <div><label>Date</label><input type="date" id="tx-date" required /></div>
+          <div><label>Description</label><input type="text" id="tx-desc" placeholder="e.g. Tesco" required /></div>
+          <div><label>Type</label><select id="tx-type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+          <div><label>Amount (£)</label><input type="number" step="0.01" id="tx-amount" required /></div>
+          <div>
+            <label>Bucket</label>
+            <select id="tx-bucket">
+              <option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option>
+              <option>Rental income and losses</option><option>Taxman</option>
+            </select>
+          </div>
+          <div><label>Account</label><select id="tx-account"></select></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Add</button></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ACCOUNTS -->
+    <div id="tab-accounts" class="section">
+      <div class="card">
+        <h3>Add Account / Mortgage / Savings</h3>
+        <form class="form-grid" onsubmit="addAccount(event)">
+          <div><label>Account Name</label><input type="text" id="acc-name" placeholder="e.g. HSBC Joint" required /></div>
+          <div>
+            <label>Type</label>
+            <select id="acc-type">
+              <option>Debit Account</option><option>Savings Account</option><option>Mortgage</option><option>Credit Card</option>
+            </select>
+          </div>
+          <div><label>Balance (£)</label><input type="number" step="0.01" id="acc-balance" value="0" required /></div>
+          <div><label>Interest Rate (%)</label><input type="number" step="0.01" id="acc-rate" value="0" /></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Add Account</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Your Accounts</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Balance</th><th>Rate</th><th></th></tr></thead>
+            <tbody id="accounts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEDGER & CSV -->
+    <div id="tab-ledger" class="section">
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="bucket-pills"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <select id="csv-bucket" style="width:auto;">
+              <option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option>
+              <option>Rental income and losses</option><option>Taxman</option>
+            </select>
+            <button class="btn btn-emerald" onclick="document.getElementById('csv-file-input').click()">Upload CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Description</th><th>Bucket</th><th>Account</th><th>Property</th><th>Amount</th><th></th></tr></thead>
+            <tbody id="tx-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RENTAL & TAX (SA105) -->
+    <div id="tab-properties" class="section">
+      <div class="grid">
+        <div class="card"><div class="kpi-label">Total Rental Income</div><div class="kpi-value text-emerald" id="tax-rent">£0.00</div></div>
+        <div class="card"><div class="kpi-label">Allowable Expenses</div><div class="kpi-value text-rose" id="tax-exp">£0.00</div></div>
+        <div class="card"><div class="kpi-label">Finance Costs (Sec 24)</div><div class="kpi-value" id="tax-fin">£0.00</div></div>
+        <div class="card"><div class="kpi-label">Net Property Profit</div><div class="kpi-value" id="tax-profit">£0.00</div></div>
+      </div>
+      <div class="card">
+        <h3>Add Rental Property</h3>
+        <form class="form-grid" onsubmit="addProperty(event)">
+          <div><label>Property Name</label><input type="text" id="prop-name" placeholder="e.g. Flat 2, High St" required /></div>
+          <div><label>Address / Ref</label><input type="text" id="prop-addr" placeholder="Optional" /></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Add Property</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Log Rental Income / Property Expense</h3>
+        <form class="form-grid" onsubmit="addPropertyTx(event)">
+          <div><label>Date</label><input type="date" id="ptx-date" required /></div>
+          <div><label>Property</label><select id="ptx-prop" required></select></div>
+          <div><label>Type</label><select id="ptx-type"><option value="expense">Expense</option><option value="income">Rental Income</option></select></div>
+          <div>
+            <label>SA105 Box</label>
+            <select id="ptx-box">
+              <option>Rental Income</option>
+              <option>Repairs &amp; Maintenance</option>
+              <option>Letting &amp; Management Fees</option>
+              <option>Insurance &amp; Safety Certs</option>
+              <option>Ground Rent &amp; Service Charge</option>
+              <option>Finance Costs (Sec 24)</option>
+              <option>Other Allowable Expense</option>
+            </select>
+          </div>
+          <div><label>Amount (£)</label><input type="number" step="0.01" id="ptx-amount" required /></div>
+          <div><label>Description</label><input type="text" id="ptx-desc" placeholder="e.g. Boiler service" /></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Log</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Per-Property SA105 Breakdown</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Property</th><th>Rental Income</th><th>Allowable Expenses</th><th>Finance Costs</th><th>Net Profit</th></tr></thead>
+            <tbody id="prop-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ICE / EMERGENCY INFO -->
+    <div id="tab-ice" class="section">
+      <div class="card">
+        <h3>Add ICE Account Details (Encrypted inside .enc)</h3>
+        <form class="form-grid" onsubmit="addIceAccount(event)">
+          <div><label>Account Name</label><input type="text" id="ice-name" required /></div>
+          <div><label>Bank</label><input type="text" id="ice-bank" required /></div>
+          <div><label>Sort Code</label><input type="text" id="ice-sort" placeholder="00-00-00" /></div>
+          <div><label>Account No.</label><input type="text" id="ice-acc" /></div>
+          <div><label>Long Card No. (if CC)</label><input type="text" id="ice-card" /></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Add ICE Entry</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Saved ICE Account Vault</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Account Name</th><th>Bank</th><th>Sort Code</th><th>Account No.</th><th>Long Card No.</th><th></th></tr></thead>
+            <tbody id="ice-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const BUCKETS = ['All', 'JE', 'KB', 'LE', 'JE Jr', 'Rental income and losses', 'Taxman'];
+    let activeBucket = 'All';
+    let cryptoMode = 'encrypt';
+    let pendingEncBuffer = null;
+    let encHandle = null;
+
+    function getBlankState() {
+      return {
+        theme: 'light',
+        accounts: [],
+        properties: [],
+        transactions: [],
+        iceAccounts: []
+      };
+    }
+
+    let state = getBlankState();
+
+    function fmt(n) { return '£' + Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark', state.theme === 'dark');
+    }
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      renderAll();
+    }
+
+    function startBlank() {
+      state = getBlankState();
+      encHandle = null;
+      document.getElementById('linked-note').textContent = 'Blank workspace · Remember to Save .enc to your USB';
+      document.getElementById('lock-screen').style.display = 'none';
+      renderAll();
+      toast('Started blank workspace.');
+    }
+
+    function lockApp() {
+      document.getElementById('lock-screen').style.display = 'flex';
+    }
+
+    function addAccount(e) {
+      e.preventDefault();
+      state.accounts.push({
+        id: 'acc_' + Date.now(),
+        name: document.getElementById('acc-name').value.trim(),
+        type: document.getElementById('acc-type').value,
+        balance: parseFloat(document.getElementById('acc-balance').value) || 0,
+        rate: parseFloat(document.getElementById('acc-rate').value) || 0
+      });
+      e.target.reset();
+      renderAll();
+      toast('Account added.');
+    }
+
+    function addTransaction(e) {
+      e.preventDefault();
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        date: document.getElementById('tx-date').value,
+        description: document.getElementById('tx-desc').value.trim(),
+        type: document.getElementById('tx-type').value,
+        amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+        bucket: document.getElementById('tx-bucket').value,
+        accountId: document.getElementById('tx-account').value,
+        propertyId: '',
+        sa105Box: ''
+      });
+      e.target.reset();
+      document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+      renderAll();
+      toast('Transaction added.');
+    }
+
+    function addProperty(e) {
+      e.preventDefault();
+      state.properties.push({
+        id: 'prop_' + Date.now(),
+        name: document.getElementById('prop-name').value.trim(),
+        address: document.getElementById('prop-addr').value.trim()
+      });
+      e.target.reset();
+      renderAll();
+      toast('Property added.');
+    }
+
+    function addPropertyTx(e) {
+      e.preventDefault();
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        date: document.getElementById('ptx-date').value,
+        description: document.getElementById('ptx-desc').value.trim() || document.getElementById('ptx-box').value,
+        type: document.getElementById('ptx-type').value,
+        amount: parseFloat(document.getElementById('ptx-amount').value) || 0,
+        bucket: 'Rental income and losses',
+        accountId: '',
+        propertyId: document.getElementById('ptx-prop').value,
+        sa105Box: document.getElementById('ptx-box').value
+      });
+      e.target.reset();
+      document.getElementById('ptx-date').value = new Date().toISOString().slice(0, 10);
+      renderAll();
+      toast('Property entry logged.');
+    }
+
+    function addIceAccount(e) {
+      e.preventDefault();
+      state.iceAccounts.push({
+        id: 'ice_' + Date.now(),
+        accountName: document.getElementById('ice-name').value.trim(),
+        bank: document.getElementById('ice-bank').value.trim(),
+        sortCode: document.getElementById('ice-sort').value.trim(),
+        accountNumber: document.getElementById('ice-acc').value.trim(),
+        cardNumber: document.getElementById('ice-card').value.trim()
+      });
+      e.target.reset();
+      renderAll();
+      toast('ICE account added.');
+    }
+
+    function onCsvFileInput(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const bucket = document.getElementById('csv-bucket').value;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const lines = String(ev.target.result || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let count = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length < 3) continue;
+          const amt = parseFloat(cols[2].replace(/[£,]/g, ''));
+          if (isNaN(amt)) continue;
+          state.transactions.unshift({
+            id: 'csv_' + Date.now() + '_' + i,
+            date: cols[0] || new Date().toISOString().slice(0, 10),
+            description: cols[1] || 'CSV Import',
+            type: amt >= 0 ? 'income' : 'expense',
+            amount: Math.abs(amt),
+            bucket,
+            accountId: '',
+            propertyId: '',
+            sa105Box: ''
+          });
+          count++;
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = suggestedName;
-        a.click();
-        URL.revokeObjectURL(url);
-        setCryptoModal({ open: false, mode: 'encrypt' });
-        showNotice('Encrypted .enc backup downloaded!');
-      } catch (err) {
-        showNotice('Encryption failed.');
+        renderAll();
+        toast(count ? `Imported ${count} CSV rows into ${bucket}.` : 'No valid CSV rows found.');
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function renderAll() {
+      applyTheme();
+
+      // KPIs
+      const income = state.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = state.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const balance = state.accounts.reduce((s, a) => s + (a.type === 'Mortgage' || a.type === 'Credit Card' ? -Math.abs(a.balance) : a.balance), 0);
+      document.getElementById('kpi-income').textContent = fmt(income);
+      document.getElementById('kpi-expense').textContent = fmt(expense);
+      document.getElementById('kpi-net').textContent = fmt(income - expense);
+      document.getElementById('kpi-balance').textContent = fmt(balance);
+
+      // Account & Property dropdowns
+      const accSel = document.getElementById('tx-account');
+      accSel.innerHTML = '<option value="">-- Optional --</option>' + state.accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+      const propSel = document.getElementById('ptx-prop');
+      propSel.innerHTML = '<option value="">-- Choose Property --</option>' + state.properties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+      // Accounts table
+      document.getElementById('accounts-tbody').innerHTML = state.accounts.map(a => `
+        <tr>
+          <td><strong>${a.name}</strong></td>
+          <td><span class="pill">${a.type}</span></td>
+          <td>${fmt(a.balance)}</td>
+          <td>${a.rate}%</td>
+          <td><button class="btn" onclick="state.accounts=state.accounts.filter(x=>x.id!=='${a.id}');renderAll();">Delete</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No accounts yet.</td></tr>';
+
+      // Bucket pills
+      document.getElementById('bucket-pills').innerHTML = BUCKETS.map(b =>
+        `<button class="tab-btn ${activeBucket === b ? 'active' : ''}" onclick="activeBucket='${b}';renderAll();">${b}</button>`
+      ).join('');
+
+      // Transactions table
+      const filtered = activeBucket === 'All' ? state.transactions : state.transactions.filter(t => t.bucket === activeBucket);
+      document.getElementById('tx-tbody').innerHTML = filtered.map(t => {
+        const acc = (state.accounts.find(a => a.id === t.accountId) || {}).name || '—';
+        const prop = (state.properties.find(p => p.id === t.propertyId) || {}).name || '—';
+        return `<tr>
+          <td>${t.date}</td>
+          <td>${t.description}</td>
+          <td><span class="pill">${t.bucket}</span></td>
+          <td>${acc}</td>
+          <td>${prop}</td>
+          <td class="${t.type === 'income' ? 'text-emerald' : 'text-rose'}"><strong>${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</strong></td>
+          <td><button class="btn" onclick="state.transactions=state.transactions.filter(x=>x.id!=='${t.id}');renderAll();">Delete</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No transactions yet.</td></tr>';
+
+      // Rental & Tax SA105
+      let totRent = 0, totExp = 0, totFin = 0;
+      const propRows = state.properties.map(p => {
+        const ptx = state.transactions.filter(t => t.propertyId === p.id);
+        const r = ptx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const f = ptx.filter(t => t.type === 'expense' && t.sa105Box === 'Finance Costs (Sec 24)').reduce((s, t) => s + t.amount, 0);
+        const ex = ptx.filter(t => t.type === 'expense' && t.sa105Box !== 'Finance Costs (Sec 24)').reduce((s, t) => s + t.amount, 0);
+        totRent += r; totExp += ex; totFin += f;
+        return `<tr><td><strong>${p.name}</strong></td><td>${fmt(r)}</td><td>${fmt(ex)}</td><td>${fmt(f)}</td><td><strong>${fmt(r - ex)}</strong></td></tr>`;
+      }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No rental properties added yet.</td></tr>';
+      document.getElementById('tax-rent').textContent = fmt(totRent);
+      document.getElementById('tax-exp').textContent = fmt(totExp);
+      document.getElementById('tax-fin').textContent = fmt(totFin);
+      document.getElementById('tax-profit').textContent = fmt(totRent - totExp);
+      document.getElementById('prop-tbody').innerHTML = propRows;
+
+      // ICE table
+      document.getElementById('ice-tbody').innerHTML = state.iceAccounts.map(i => `
+        <tr>
+          <td><strong>${i.accountName}</strong></td>
+          <td>${i.bank}</td>
+          <td>${i.sortCode || '—'}</td>
+          <td>${i.accountNumber || '—'}</td>
+          <td>${i.cardNumber || '—'}</td>
+          <td><button class="btn" onclick="state.iceAccounts=state.iceAccounts.filter(x=>x.id!=='${i.id}');renderAll();">Delete</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No ICE account details saved yet.</td></tr>';
+    }
+
+    // --- AES-256-GCM Encryption (Offline Web Crypto API) ---
+    async function deriveKey(pass, salt) {
+      const enc = new TextEncoder();
+      const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    }
+    async function encryptState(pass) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(pass, salt);
+      const data = new TextEncoder().encode(JSON.stringify(state));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+      const out = new Uint8Array(16 + 12 + cipher.byteLength);
+      out.set(salt, 0); out.set(iv, 16); out.set(new Uint8Array(cipher), 28);
+      return new Blob([out], { type: 'application/octet-stream' });
+    }
+    async function decryptState(buf, pass) {
+      const bytes = new Uint8Array(buf);
+      const salt = bytes.slice(0, 16);
+      const iv = bytes.slice(16, 28);
+      const data = bytes.slice(28);
+      const key = await deriveKey(pass, salt);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    function openCryptoModal(mode) {
+      cryptoMode = mode;
+      document.getElementById('crypto-pass').value = '';
+      document.getElementById('crypto-pass-confirm').value = '';
+      document.getElementById('crypto-title').textContent = mode === 'encrypt' ? 'Save Encrypted Backup (.enc)' : 'Unlock Encrypted Backup (.enc)';
+      document.getElementById('crypto-confirm-wrap').style.display = mode === 'encrypt' ? 'block' : 'none';
+      document.getElementById('crypto-submit-btn').textContent = mode === 'encrypt' ? 'Save .enc' : 'Unlock';
+      document.getElementById('crypto-modal').classList.add('open');
+    }
+    function closeCryptoModal() { document.getElementById('crypto-modal').classList.remove('open'); }
+
+    async function triggerLoadEnc() {
+      if (window.showOpenFilePicker) {
+        try {
+          const [handle] = await window.showOpenFilePicker({ types: [{ description: 'Encrypted Backup', accept: { 'application/octet-stream': ['.enc', '.bin'] } }] });
+          encHandle = handle;
+          const file = await handle.getFile();
+          pendingEncBuffer = await file.arrayBuffer();
+          document.getElementById('linked-note').textContent = 'Linked file: ' + file.name;
+          openCryptoModal('decrypt');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
       }
-    } else {
-      try {
-        const loaded = await decryptBuffer(pendingBuffer, passphrase);
-        setDebts(Array.isArray(loaded.debts) ? loaded.debts : []);
-        setSavings(Array.isArray(loaded.savings) ? loaded.savings : []);
-        setDebitAccounts(Array.isArray(loaded.debitAccounts) ? loaded.debitAccounts : []);
-        setRecurringBills(Array.isArray(loaded.recurringBills) ? loaded.recurringBills : []);
-        setSavingsGoals(Array.isArray(loaded.savingsGoals) ? loaded.savingsGoals : []);
-        if (Array.isArray(loaded.categories) && loaded.categories.length) setCategories(loaded.categories);
-        setExtraCash(typeof loaded.extraCash === 'number' ? loaded.extraCash : 500);
-        setProperties(Array.isArray(loaded.properties) ? loaded.properties : []);
-        setTransactions(Array.isArray(loaded.transactions) ? loaded.transactions : []);
-        setEstateInfo(loaded.estateInfo || { executors: '', keyLocations: '', notes: '' });
-        if (loaded.taxman) setTaxman(loaded.taxman);
-        setIceAccounts(Array.isArray(loaded.iceAccounts) ? loaded.iceAccounts : []);
-        setCryptoModal({ open: false, mode: 'decrypt' });
-        setIsLocked(false);
-        showNotice('Encrypted backup unlocked!');
-      } catch (err) {
-        showNotice('Wrong passphrase or corrupted file.');
+      document.getElementById('enc-file-input').click();
+    }
+
+    function onEncFileInput(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => { pendingEncBuffer = ev.target.result; openCryptoModal('decrypt'); };
+      r.readAsArrayBuffer(f);
+      e.target.value = '';
+    }
+
+    async function handleCryptoSubmit(e) {
+      e.preventDefault();
+      const pass = document.getElementById('crypto-pass').value;
+      if (cryptoMode === 'encrypt') {
+        if (pass !== document.getElementById('crypto-pass-confirm').value) { toast('Passphrases do not match.'); return; }
+        const blob = await encryptState(pass);
+        const name = 'finance-backup-' + new Date().toISOString().slice(0, 10) + '.enc';
+        if (encHandle && encHandle.createWritable) {
+          try {
+            const w = await encHandle.createWritable();
+            await w.write(blob); await w.close();
+            closeCryptoModal(); toast('Saved directly to ' + encHandle.name); return;
+          } catch (_) { encHandle = null; }
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name; a.click();
+        closeCryptoModal(); toast('Encrypted backup downloaded: ' + name);
+      } else {
+        try {
+          const loaded = await decryptState(pendingEncBuffer, pass);
+          state = Object.assign(getBlankState(), loaded || {});
+          closeCryptoModal();
+          document.getElementById('lock-screen').style.display = 'none';
+          renderAll(); toast('Backup unlocked!');
+        } catch (_) {
+          toast('Wrong passphrase or corrupted file.');
+        }
       }
     }
-  };
 
-  const handleStartBlank = () => {
-    setDebts([]);
-    setSavings([]);
-    setDebitAccounts([]);
-    setRecurringBills([]);
-    setSavingsGoals([]);
-    setProperties([]);
-    setTransactions([]);
-    setIceAccounts([]);
-    setEstateInfo({ executors: '', keyLocations: '', notes: '' });
-    setTaxman({
-      taxYear: '2026/27',
-      notes: '',
-      checklist: {
-        rentalStatements: false,
-        mortgageInterest: false,
-        repairReceipts: false,
-        safetyCerts: false,
-        sa105Submitted: false
-      }
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('tx-date').value = today;
+      document.getElementById('ptx-date').value = today;
+      renderAll();
     });
-    setEncFileHandle(null);
-    setLinkedFileName('');
-    setIsLocked(false);
-    showNotice('Started with a blank encrypted workspace.');
-  };
-
-  const addIceAccount = (e) => {
-    e.preventDefault();
-    if (!newIceAccount.accountName || !newIceAccount.bank) return;
-    setIceAccounts([...iceAccounts, { id: 'ice_' + Date.now(), ...newIceAccount }]);
-    setNewIceAccount({ accountName: '', bank: '', sortCode: '', accountNumber: '', cardNumber: '' });
-    showNotice('ICE account detail added.');
-  };
-
-  const handleCsvUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = String(ev.target?.result || '');
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (lines.length < 2) {
-        showNotice('CSV appears empty or missing rows.');
-        return;
-      }
-      const imported = [];
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
-        if (cols.length < 3) continue;
-        const date = cols[0] || new Date().toISOString().slice(0, 10);
-        const description = cols[1] || 'CSV Import';
-        const rawAmt = parseFloat(cols[2].replace(/[£,]/g, ''));
-        if (isNaN(rawAmt)) continue;
-        imported.push({
-          id: `csv_${Date.now()}_${i}`,
-          date,
-          description,
-          amount: Math.abs(rawAmt),
-          type: rawAmt >= 0 ? 'income' : 'expense',
-          category: 'Misc',
-          bucket: csvImportBucket,
-          accountId: csvImportAccountId,
-          propertyId: ''
-        });
-      }
-      if (imported.length) {
-        setTransactions(prev => [...imported, ...prev]);
-        showNotice(`Imported ${imported.length} transactions into ${csvImportBucket}.`);
-      } else {
-        showNotice('Could not parse transactions. Ensure Date, Description, Amount columns.');
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
-
-  const totalRentalIncome = propertySummaries.reduce((sum, p) => sum + p.rent, 0);
-        {/* ================= LOCK / SPLASH SCREEN ================= */}
-        {isLocked && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-sm p-4">
-            <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center text-white shadow-2xl space-y-6">
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center">
-                <ShieldCheck size={32} />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight">Private Finance Vault</h2>
-                <p className="text-sm text-slate-400 mt-1">
-                  USB-ready &amp; AES-256 encrypted. No financial data is shown until you unlock a backup or start blank.
-                </p>
-              </div>
-              <div className="space-y-3">
-                <button
-                  onClick={triggerLoadEnc}
-                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-sm transition-colors"
-                >
-                  Open Encrypted Backup (.enc)
-                </button>
-                <button
-                  onClick={handleStartBlank}
-                  className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-semibold text-sm transition-colors"
-                >
-                  Start Blank Workspace
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ================= LEDGER TAB ================= */}
-        {activeTab === 'ledger' && (
-          <Card title="Transactions Ledger (Linked to Accounts & Properties)" icon={<ArrowLeftRight size={20} className="text-indigo-500" />}>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div className="flex flex-wrap gap-1.5">
-                {buckets.map(b => (
-                  <button
-                    key={b}
-                    onClick={() => setActiveBucket(b)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                      activeBucket === b ? 'bg-indigo-600 text-white border-indigo-600' : 'text-slate-500 border-slate-300 dark:border-slate-700'
-                    }`}
-                  >
-                    {b}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select className={`${inputCls} py-1 px-2 text-xs`} value={csvImportBucket} onChange={e => setCsvImportBucket(e.target.value)} title="Bucket for CSV import">
-                  {buckets.filter(b => b !== 'All').map(b => <option key={b} value={b}>CSV → {b}</option>)}
-                </select>
-                <select className={`${inputCls} py-1 px-2 text-xs`} value={csvImportAccountId} onChange={e => setCsvImportAccountId(e.target.value)} title="Account for CSV import">
-                  <option value="">CSV Account (Optional)</option>
-                  {allAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-                <input ref={csvFileInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvUpload} />
-                <button
-                  type="button"
-                  onClick={() => csvFileInputRef.current?.click()}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg text-xs font-semibold"
-                >
-                  Upload CSV
-                </button>
-                <select className={`${inputCls} py-1 px-2 text-xs`} value={filterAccountId} onChange={e => setFilterAccountId(e.target.value)}>
-                  <option value="">All Accounts</option>
-                  {allAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-                <select className={`${inputCls} py-1 px-2 text-xs`} value={filterPropertyId} onChange={e => setFilterPropertyId(e.target.value)}>
-                  <option value="">All Properties</option>
-                  {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
-                <form onSubmit={addCategory} className="flex gap-1.5">
-                  <input placeholder="New category..." className={`${inputCls} py-1 px-2 text-xs`} value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} />
-                  <button type="submit" className="bg-slate-700 text-white px-2.5 py-1 rounded-lg text-xs font-semibold">+ Cat</button>
-                </form>
-              </div>
-            </div>
-// ... existing code ...
-        {/* ================= RENTAL & TAX (SA105) TAB ================= */}
-        {activeTab === 'properties' && (
-          <div className="space-y-6">
-            <Card title="Rental & Tax (SA105)" icon={<Landmark size={20} className="text-indigo-500" />}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700">
-                  <p className="text-xs text-slate-400">Total Rental Income</p>
-                  <p className="text-xl font-bold">£{totalRentalIncome.toLocaleString()}</p>
-                </div>
-              </div>
-            </Card>
-          </div>
-        )}
-
-        {/* ================= ESTATE & EMERGENCY (ICE) TAB ================= */}
-        {activeTab === 'estate' && (
-          <div className="space-y-6">
-            <Card title="ICE Account Details Vault (Stored in .enc)" icon={<ShieldCheck size={20} className="text-indigo-500" />}>
-              <form onSubmit={addIceAccount} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 mb-4">
-                <input
-                  placeholder="Account Name *"
-                  className={inputCls}
-                  value={newIceAccount.accountName}
-                  onChange={e => setNewIceAccount({ ...newIceAccount, accountName: e.target.value })}
-                  required
-                />
-                <input
-                  placeholder="Bank *"
-                  className={inputCls}
-                  value={newIceAccount.bank}
-                  onChange={e => setNewIceAccount({ ...newIceAccount, bank: e.target.value })}
-                  required
-                />
-                <input
-                  placeholder="Sort Code (00-00-00)"
-                  className={inputCls}
-                  value={newIceAccount.sortCode}
-                  onChange={e => setNewIceAccount({ ...newIceAccount, sortCode: e.target.value })}
-                />
-                <input
-                  placeholder="Account No."
-                  className={inputCls}
-                  value={newIceAccount.accountNumber}
-                  onChange={e => setNewIceAccount({ ...newIceAccount, accountNumber: e.target.value })}
-                />
-                <input
-                  placeholder="Long Card No. (if CC)"
-                  className={inputCls}
-                  value={newIceAccount.cardNumber}
-                  onChange={e => setNewIceAccount({ ...newIceAccount, cardNumber: e.target.value })}
-                />
-                <button type="submit" className="bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold text-sm px-4 py-2">
-                  + Add ICE Account
-                </button>
-              </form>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-700 text-left text-xs uppercase text-slate-400">
-                      <th className="py-2 pr-3">Account Name</th>
-                      <th className="py-2 pr-3">Bank</th>
-                      <th className="py-2 pr-3">Sort Code</th>
-                      <th className="py-2 pr-3">Account No.</th>
-                      <th className="py-2 pr-3">Long Card No.</th>
-                      <th className="py-2 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {iceAccounts.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="py-6 text-center text-slate-400 text-xs">
-                          No ICE account details saved yet. Add accounts above—they are encrypted inside your .enc file.
-                        </td>
-                      </tr>
-                    ) : (
-                      iceAccounts.map(acc => (
-                        <tr key={acc.id} className="border-b border-slate-100 dark:border-slate-800">
-                          <td className="py-2.5 pr-3 font-semibold">{acc.accountName}</td>
-                          <td className="py-2.5 pr-3">{acc.bank}</td>
-                          <td className="py-2.5 pr-3 font-mono text-xs">{acc.sortCode || '—'}</td>
-                          <td className="py-2.5 pr-3 font-mono text-xs">{acc.accountNumber || '—'}</td>
-                          <td className="py-2.5 pr-3 font-mono text-xs">{acc.cardNumber || '—'}</td>
-                          <td className="py-2.5 text-right">
-                            <button
-                              onClick={() => setIceAccounts(iceAccounts.filter(i => i.id !== acc.id))}
-                              className="text-slate-400 hover:text-rose-500"
-                              title="Remove"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          </div>
-        )}
-// ... existing code ...
+  </script>
+</body>
+</html>
