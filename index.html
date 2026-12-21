@@ -3,177 +3,348 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Household &amp; Personal Finance Vault (Offline USB)</title>
+  <title>Household &amp; Personal Finance Vault v2 (Offline USB)</title>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f4f6fa;
       --surface: #ffffff;
-      --surface-2: #f1f5f9;
+      --surface-2: #eef2f6;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
       --primary: #4f46e5;
       --primary-hover: #4338ca;
       --emerald: #059669;
+      --emerald-bg: #ecfdf5;
       --rose: #e11d48;
+      --rose-bg: #fff1f2;
       --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
     }
     body.dark {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1f2937;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --border: #334155;
+      --border: #1f2937;
       --primary: #6366f1;
       --primary-hover: #818cf8;
+      --emerald-bg: rgba(5, 150, 105, 0.14);
+      --rose-bg: rgba(225, 29, 72, 0.14);
+      --amber-bg: rgba(217, 119, 6, 0.14);
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       font-variant-numeric: tabular-nums;
       line-height: 1.45;
+      transition: background 0.2s, color 0.2s;
     }
-    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 18px; }
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+      gap: 12px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px;
     }
-    .brand h1 { margin: 0; font-size: 1.4rem; }
-    .brand p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+    .brand h1 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand p { margin: 3px 0 0; font-size: 0.78rem; color: var(--muted); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em;
+    }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(217,119,6,0.3); }
+    .badge-emerald { background: var(--emerald-bg); color: var(--emerald); border: 1px solid rgba(5,150,105,0.3); }
+    .badge-rose { background: var(--rose-bg); color: var(--rose); border: 1px solid rgba(225,29,72,0.3); }
+    .badge-muted { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn {
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      padding: 8px 13px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
-      cursor: pointer; transition: 0.15s;
+      padding: 7px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
     }
     .btn:hover { background: var(--surface-2); }
+    .btn-sm { padding: 4px 9px; font-size: 0.74rem; }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .btn-emerald:hover { filter: brightness(0.95); }
     .btn-rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+    .btn-rose:hover { filter: brightness(0.95); }
+    .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+
     .tabs {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px;
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;
     }
     .tab-btn {
-      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      padding: 8px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
     }
+    .tab-btn:hover { color: var(--text); background: var(--surface-2); }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin-bottom: 16px; }
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
     }
-    .card h3 { margin: 0 0 12px; font-size: 1rem; }
-    .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
-    .kpi-value { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+    .card h3 { margin: 0 0 12px; font-size: 0.98rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .kpi-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .kpi-value { font-size: 1.45rem; font-weight: 800; margin-top: 4px; }
+    .kpi-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
     .text-emerald { color: var(--emerald); }
     .text-rose { color: var(--rose); }
+    .text-amber { color: var(--amber); }
+    .text-muted { color: var(--muted); }
+
     .form-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; align-items: end;
     }
-    label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    label { display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input, select, textarea {
-      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 0.85rem;
+      width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.83rem; font-family: inherit;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
-    th { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79,70,229,0.18);
+    }
+    .checkbox-inline {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text); cursor: pointer; margin: 0;
+    }
+    .checkbox-inline input { width: auto; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
     .table-wrap { overflow-x: auto; }
     .pill {
-      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem;
-      font-weight: 600; background: var(--surface-2); color: var(--text);
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem;
+      font-weight: 600; background: var(--surface-2); color: var(--text); white-space: nowrap;
     }
     .section { display: none; }
     .section.active { display: block; }
-    /* Splash / Lock Screen */
+
+    .progress-bar {
+      width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 8px 0;
+    }
+    .progress-fill { height: 100%; background: var(--emerald); border-radius: 999px; transition: width 0.3s; }
+
+    .callout {
+      padding: 12px 14px; border-radius: 10px; font-size: 0.82rem; margin-bottom: 12px;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .callout-emerald { background: var(--emerald-bg); border-color: rgba(5,150,105,0.3); }
+    .callout-amber { background: var(--amber-bg); border-color: rgba(217,119,6,0.3); }
+    .callout-rose { background: var(--rose-bg); border-color: rgba(225,29,72,0.3); }
+
+    /* Lock Screen */
     #lock-screen {
-      position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,0.96);
+      position: fixed; inset: 0; z-index: 1000;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
       display: flex; align-items: center; justify-content: center; padding: 20px;
     }
     .lock-card {
-      width: 100%; max-width: 420px; background: #1e293b; color: #f8fafc;
-      border: 1px solid #334155; border-radius: 16px; padding: 28px; text-align: center;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      width: 100%; max-width: 440px; background: #111827; color: #f8fafc;
+      border: 1px solid #334155; border-radius: 18px; padding: 30px; text-align: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.55);
     }
-    .lock-card h2 { margin: 0 0 8px; }
-    .lock-card p { margin: 0 0 20px; color: #94a3b8; font-size: 0.88rem; }
+    .lock-card h2 { margin: 0 0 8px; font-size: 1.45rem; }
+    .lock-card p { margin: 0 0 20px; color: #94a3b8; font-size: 0.86rem; }
     .lock-card .btn { width: 100%; padding: 12px; margin-bottom: 10px; font-size: 0.9rem; }
+
     /* Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 1100; background: rgba(0,0,0,0.6);
-      display: none; align-items: center; justify-content: center; padding: 20px;
+      position: fixed; inset: 0; z-index: 1100; background: rgba(15,23,42,0.68);
+      display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 22px;
+      width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
     }
+    .modal-lg { max-width: 720px; }
+
     #toast {
       position: fixed; bottom: 20px; right: 20px; z-index: 1200;
       background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px;
-      font-size: 0.84rem; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      font-size: 0.83rem; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      max-width: 340px;
     }
-    .status-note { font-size: 0.75rem; color: var(--muted); }
+    .health-bar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      font-size: 0.75rem; color: var(--muted); padding: 8px 14px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px;
+    }
+
+    @media print {
+      .topbar, .tabs, .health-bar, .no-print, #toast, .modal-backdrop, #lock-screen { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+      .section { display: none !important; }
+      #tab-ice.print-active { display: block !important; }
+    }
   </style>
 </head>
 <body>
-  <!-- Mandatory Lock / Splash Screen -->
+  <!-- MANDATORY LOCK / SPLASH SCREEN -->
   <div id="lock-screen">
     <div class="lock-card">
-      <h2>Private Finance Vault</h2>
-      <p>100% offline &amp; USB-ready. No financial data is shown until you decrypt your <strong>.enc</strong> backup or start blank.</p>
+      <div style="font-size:2.4rem;margin-bottom:8px;">🔐</div>
+      <h2>Household Finance Vault</h2>
+      <p>100% offline &amp; USB-ready. AES-256-GCM encrypted <strong>.enc</strong> storage (FVT2 header, PBKDF2-SHA256). No data is loaded into view until unlocked.</p>
       <button class="btn btn-primary" onclick="triggerLoadEnc()">Open Encrypted Backup (.enc)</button>
-      <button class="btn" style="background:#334155;color:#fff;border-color:#475569;" onclick="startBlank()">Start Blank Workspace</button>
+      <button class="btn" style="background:#1f2937;color:#fff;border-color:#374151;" onclick="startBlank()">Start Blank Workspace</button>
+      <div style="font-size:0.72rem;color:#64748b;margin-top:12px;">Zero external requests · Zero cloud sync · Keep 2 USB backups</div>
     </div>
   </div>
 
-  <!-- Passphrase Modal -->
+  <!-- PASSPHRASE / CRYPTO MODAL -->
   <div id="crypto-modal" class="modal-backdrop">
     <div class="modal">
-      <h3 id="crypto-title" style="margin-top:0;">Encrypt Backup</h3>
+      <h3 id="crypto-title" style="margin-top:0;">Save Encrypted Backup (.enc)</h3>
+      <p id="crypto-subtitle" class="text-muted" style="font-size:0.8rem;margin-top:-6px;"></p>
       <form onsubmit="handleCryptoSubmit(event)">
         <div style="margin-bottom:10px;">
-          <label>Passphrase</label>
+          <label for="crypto-pass">Passphrase</label>
           <input type="password" id="crypto-pass" required autocomplete="off" />
         </div>
         <div id="crypto-confirm-wrap" style="margin-bottom:14px;">
-          <label>Confirm Passphrase</label>
+          <label for="crypto-pass-confirm">Confirm Passphrase</label>
           <input type="password" id="crypto-pass-confirm" autocomplete="off" />
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end;">
-          <button type="button" class="btn" onclick="closeCryptoModal()">Cancel</button>
+          <button type="button" class="btn" onclick="closeModal('crypto-modal')">Cancel</button>
           <button type="submit" class="btn btn-primary" id="crypto-submit-btn">Save .enc</button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- CSV COLUMN MAPPER MODAL -->
+  <div id="csv-modal" class="modal-backdrop">
+    <div class="modal modal-lg">
+      <h3 style="margin-top:0;">CSV Column Mapper &amp; Duplicate Check</h3>
+      <p class="text-muted" style="font-size:0.8rem;margin-top:-6px;">Map your bank CSV columns below. Duplicates (Date + Amount + Description) will be skipped automatically.</p>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div><label>Date Column</label><select id="map-date"></select></div>
+        <div><label>Description Column</label><select id="map-desc"></select></div>
+        <div>
+          <label>Amount Mode</label>
+          <select id="map-mode" onchange="toggleCsvAmountMode()">
+            <option value="single">Single Amount (+/-)</option>
+            <option value="split">Separate Debit &amp; Credit</option>
+          </select>
+        </div>
+        <div id="map-single-wrap"><label>Amount Column</label><select id="map-amount"></select></div>
+        <div id="map-debit-wrap" style="display:none;"><label>Debit / Out Column</label><select id="map-debit"></select></div>
+        <div id="map-credit-wrap" style="display:none;"><label>Credit / In Column</label><select id="map-credit"></select></div>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div>
+          <label>Default Owner</label>
+          <select id="map-owner">
+            <option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option><option>Joint</option>
+          </select>
+        </div>
+        <div>
+          <label>Default Category / Bucket</label>
+          <select id="map-bucket">
+            <option>Household</option><option>Personal</option><option>Rental income and losses</option><option>Taxman</option><option>Savings Transfer</option>
+          </select>
+        </div>
+        <div><label>Link Account (Optional)</label><select id="map-account"></select></div>
+        <div style="display:flex;align-items:center;padding-bottom:6px;">
+          <label class="checkbox-inline"><input type="checkbox" id="map-uk-date" checked /> UK date (dd/mm/yyyy)</label>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:170px;overflow-y:auto;margin-bottom:12px;border:1px solid var(--border);border-radius:8px;">
+        <table id="csv-preview-table"></table>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn" onclick="closeModal('csv-modal')">Cancel</button>
+        <button type="button" class="btn btn-emerald" onclick="executeCsvImport()">Import Mapped Rows</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT TRANSACTION MODAL -->
+  <div id="edit-tx-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">Edit Transaction</h3>
+      <form onsubmit="saveEditedTransaction(event)">
+        <input type="hidden" id="etx-id" />
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div><label>Date</label><input type="date" id="etx-date" required /></div>
+          <div><label>Type</label><select id="etx-type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+          <div style="grid-column:1/-1;"><label>Description</label><input type="text" id="etx-desc" required /></div>
+          <div><label>Amount (£)</label><input type="number" step="0.01" id="etx-amount" required /></div>
+          <div><label>Owner</label><select id="etx-owner"><option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option><option>Joint</option></select></div>
+          <div><label>Category / Bucket</label><select id="etx-bucket"><option>Household</option><option>Personal</option><option>Rental income and losses</option><option>Taxman</option><option>Savings Transfer</option></select></div>
+          <div><label>Account</label><select id="etx-account"></select></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="btn" onclick="closeModal('edit-tx-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- HIDDEN FILE INPUTS -->
   <input type="file" id="enc-file-input" accept=".enc,.bin" style="display:none;" onchange="onEncFileInput(event)" />
   <input type="file" id="csv-file-input" accept=".csv,text/csv" style="display:none;" onchange="onCsvFileInput(event)" />
 
-  <div class="container">
+  <div class="container" id="app-shell">
+    <!-- TOPBAR -->
     <div class="topbar">
       <div class="brand">
-        <h1>Household &amp; Personal Finance Vault</h1>
-        <p class="status-note" id="linked-note">Offline USB mode · Not yet saved to an .enc file</p>
+        <h1>
+          Household Finance Vault <span class="badge badge-muted">v2 FVT2</span>
+          <span id="dirty-badge" class="badge badge-emerald">Saved</span>
+        </h1>
+        <p id="linked-note">Offline USB mode · Not yet saved to an .enc file</p>
       </div>
       <div class="actions">
+        <select id="autolock-select" title="Idle auto-lock" style="width:auto;padding:6px 8px;font-size:0.78rem;" onchange="resetIdleTimer()">
+          <option value="0">Auto-lock: Off</option>
+          <option value="5">Lock: 5 min</option>
+          <option value="15" selected>Lock: 15 min</option>
+          <option value="30">Lock: 30 min</option>
+        </select>
         <button class="btn" onclick="toggleTheme()">Light / Dark</button>
         <button class="btn" onclick="triggerLoadEnc()">Load .enc</button>
-        <button class="btn btn-emerald" onclick="openCryptoModal('encrypt')">Save .enc</button>
+        <button class="btn btn-emerald" onclick="saveEnc(false)">Save .enc</button>
+        <button class="btn" onclick="saveEnc(true)">Save As New</button>
         <button class="btn btn-rose" onclick="lockApp()">Lock</button>
       </div>
     </div>
 
+    <!-- BACKUP HEALTH BAR -->
+    <div class="health-bar">
+      <div id="health-stats">Last saved: Never · 0 accounts · 0 transactions · 0 ICE entries</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="exportUnencryptedJson()" title="Warning: unencrypted">Export JSON (Unencrypted)</button>
+        <button class="btn btn-sm" onclick="exportTransactionsCsv()" title="Warning: unencrypted">Export CSV (Unencrypted)</button>
+      </div>
+    </div>
+
+    <!-- TABS -->
     <div class="tabs">
       <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
       <button class="tab-btn" data-tab="accounts" onclick="switchTab('accounts')">Accounts &amp; Mortgages</button>
+      <button class="tab-btn" data-tab="comparator" onclick="switchTab('comparator')">Savings vs. Mortgage</button>
+      <button class="tab-btn" data-tab="goals" onclick="switchTab('goals')">Savings Goals</button>
+      <button class="tab-btn" data-tab="recurring" onclick="switchTab('recurring')">Recurring <span id="due-count-badge" class="badge badge-amber" style="display:none;margin-left:4px;">0</span></button>
       <button class="tab-btn" data-tab="ledger" onclick="switchTab('ledger')">Transactions &amp; CSV</button>
       <button class="tab-btn" data-tab="properties" onclick="switchTab('properties')">Rental &amp; Tax (SA105)</button>
       <button class="tab-btn" data-tab="ice" onclick="switchTab('ice')">ICE / Emergency Info</button>
@@ -181,12 +352,32 @@
 
     <!-- DASHBOARD -->
     <div id="tab-dashboard" class="section active">
-      <div class="grid">
-        <div class="card"><div class="kpi-label">Total Income</div><div class="kpi-value text-emerald" id="kpi-income">£0.00</div></div>
-        <div class="card"><div class="kpi-label">Total Expenses</div><div class="kpi-value text-rose" id="kpi-expense">£0.00</div></div>
-        <div class="card"><div class="kpi-label">Net Cashflow</div><div class="kpi-value" id="kpi-net">£0.00</div></div>
-        <div class="card"><div class="kpi-label">Total Accounts Balance</div><div class="kpi-value" id="kpi-balance">£0.00</div></div>
+      <div class="card" style="padding:12px 16px;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <strong style="font-size:0.8rem;">Date / UK Tax Year Filter:</strong>
+            <select id="dash-filter" style="width:auto;" onchange="onDashFilterChange()">
+              <option value="all">All Time</option>
+              <option value="2026-27">UK Tax Year 2026/27 (6 Apr 2026 – 5 Apr 2027)</option>
+              <option value="2025-26">UK Tax Year 2025/26 (6 Apr 2025 – 5 Apr 2026)</option>
+              <option value="custom">Custom Range</option>
+            </select>
+            <input type="date" id="dash-from" style="width:auto;display:none;" onchange="renderAll()" />
+            <input type="date" id="dash-to" style="width:auto;display:none;" onchange="renderAll()" />
+          </div>
+          <div id="dash-due-alert"></div>
+        </div>
       </div>
+
+      <div class="grid">
+        <div class="card"><div class="kpi-label">Total Income</div><div class="kpi-value text-emerald" id="kpi-income">£0.00</div><div class="kpi-sub">Selected period</div></div>
+        <div class="card"><div class="kpi-label">Total Expenses</div><div class="kpi-value text-rose" id="kpi-expense">£0.00</div><div class="kpi-sub">Selected period</div></div>
+        <div class="card"><div class="kpi-label">Net Cashflow</div><div class="kpi-value" id="kpi-net">£0.00</div><div class="kpi-sub">Income minus Expenses</div></div>
+        <div class="card"><div class="kpi-label">Cash &amp; Savings</div><div class="kpi-value text-emerald" id="kpi-cash">£0.00</div><div class="kpi-sub">Debit, Savings &amp; ISAs</div></div>
+        <div class="card"><div class="kpi-label">Debt &amp; Mortgages</div><div class="kpi-value text-rose" id="kpi-debt">£0.00</div><div class="kpi-sub">Mortgages &amp; Credit Cards</div></div>
+        <div class="card"><div class="kpi-label">Net Position</div><div class="kpi-value" id="kpi-networth">£0.00</div><div class="kpi-sub">Total Net Worth</div></div>
+      </div>
+
       <div class="card">
         <h3>Quick Add Transaction</h3>
         <form class="form-grid" onsubmit="addTransaction(event)">
@@ -194,63 +385,200 @@
           <div><label>Description</label><input type="text" id="tx-desc" placeholder="e.g. Tesco" required /></div>
           <div><label>Type</label><select id="tx-type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
           <div><label>Amount (£)</label><input type="number" step="0.01" id="tx-amount" required /></div>
-          <div>
-            <label>Bucket</label>
-            <select id="tx-bucket">
-              <option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option>
-              <option>Rental income and losses</option><option>Taxman</option>
-            </select>
-          </div>
+          <div><label>Owner / Person</label><select id="tx-owner"><option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option><option>Joint</option></select></div>
+          <div><label>Category / Bucket</label><select id="tx-bucket"><option>Household</option><option>Personal</option><option>Rental income and losses</option><option>Taxman</option><option>Savings Transfer</option></select></div>
           <div><label>Account</label><select id="tx-account"></select></div>
           <div><button type="submit" class="btn btn-primary" style="width:100%;">Add</button></div>
         </form>
+        <div style="margin-top:10px;">
+          <label class="checkbox-inline"><input type="checkbox" id="tx-adjust-bal" checked /> Automatically adjust linked account balance</label>
+        </div>
       </div>
     </div>
 
-    <!-- ACCOUNTS -->
+    <!-- ACCOUNTS & MORTGAGES -->
     <div id="tab-accounts" class="section">
       <div class="card">
-        <h3>Add Account / Mortgage / Savings</h3>
-        <form class="form-grid" onsubmit="addAccount(event)">
-          <div><label>Account Name</label><input type="text" id="acc-name" placeholder="e.g. HSBC Joint" required /></div>
+        <h3><span id="acc-form-title">Add Account / Mortgage / Savings</span></h3>
+        <form class="form-grid" onsubmit="saveAccount(event)">
+          <input type="hidden" id="acc-edit-id" />
+          <div><label>Account Name</label><input type="text" id="acc-name" placeholder="e.g. Nationwide ISA" required /></div>
           <div>
             <label>Type</label>
             <select id="acc-type">
-              <option>Debit Account</option><option>Savings Account</option><option>Mortgage</option><option>Credit Card</option>
+              <option>Debit Account</option>
+              <option>Savings Account</option>
+              <option>ISA</option>
+              <option>Mortgage</option>
+              <option>Credit Card</option>
             </select>
           </div>
+          <div><label>Owner / Person</label><select id="acc-owner"><option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option><option>Joint</option></select></div>
           <div><label>Balance (£)</label><input type="number" step="0.01" id="acc-balance" value="0" required /></div>
           <div><label>Interest Rate (%)</label><input type="number" step="0.01" id="acc-rate" value="0" /></div>
-          <div><button type="submit" class="btn btn-primary" style="width:100%;">Add Account</button></div>
+          <div><label>Sort Code / Last 4</label><input type="text" id="acc-ref" placeholder="Optional" /></div>
+          <div style="display:flex;gap:6px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;" id="acc-submit-btn">Add</button>
+            <button type="button" class="btn" id="acc-cancel-btn" style="display:none;" onclick="resetAccountForm()">Cancel</button>
+          </div>
         </form>
       </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Cash &amp; Savings <span class="text-emerald" id="acc-cash-total">£0.00</span></h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Owner</th><th>Type</th><th>Balance</th><th>Rate</th><th></th></tr></thead>
+              <tbody id="accounts-cash-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Debt &amp; Mortgages <span class="text-rose" id="acc-debt-total">£0.00</span></h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Owner</th><th>Type</th><th>Balance</th><th>Rate</th><th></th></tr></thead>
+              <tbody id="accounts-debt-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAVINGS VS MORTGAGE COMPARATOR -->
+    <div id="tab-comparator" class="section">
       <div class="card">
-        <h3>Your Accounts</h3>
+        <h3>Savings vs. Mortgage Overpayment Comparator (UK Tax-Aware)</h3>
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div><label>Surplus Type</label><select id="cmp-mode" onchange="calcComparator()"><option value="lump">Lump Sum (£)</option><option value="monthly">Monthly Contribution (£/mo)</option></select></div>
+          <div><label>Surplus Amount (£)</label><input type="number" step="100" id="cmp-surplus" value="10000" oninput="calcComparator()" /></div>
+          <div><label>Comparison Horizon (Years)</label><input type="number" min="1" max="30" id="cmp-years" value="5" oninput="calcComparator()" /></div>
+          <div><label>Mortgage Balance (£)</label><input type="number" step="1000" id="cmp-mbal" value="180000" oninput="calcComparator()" /></div>
+          <div><label>Mortgage Rate (%)</label><input type="number" step="0.01" id="cmp-mrate" value="4.5" oninput="calcComparator()" /></div>
+          <div>
+            <label>Mortgage Type</label>
+            <select id="cmp-mtype" onchange="calcComparator()">
+              <option value="repayment">Repayment</option>
+              <option value="interest-only">Interest-Only</option>
+              <option value="offset">Offset Mortgage</option>
+            </select>
+          </div>
+          <div><label>ERC / Penalty (%)</label><input type="number" step="0.1" id="cmp-erc" value="0" oninput="calcComparator()" /></div>
+          <div><label>Savings Gross Rate (%)</label><input type="number" step="0.01" id="cmp-srate" value="4.75" oninput="calcComparator()" /></div>
+          <div>
+            <label>UK Tax Status</label>
+            <select id="cmp-tax" onchange="calcComparator()">
+              <option value="0">ISA / Tax-Free (0%)</option>
+              <option value="0.2">Basic Rate (20%)</option>
+              <option value="0.4" selected>Higher Rate (40%)</option>
+              <option value="0.45">Additional Rate (45%)</option>
+            </select>
+          </div>
+          <div><label>PSA Remaining (£)</label><input type="number" step="50" id="cmp-psa" value="500" oninput="calcComparator()" /></div>
+        </div>
+        <div id="cmp-verdict" class="callout"></div>
+        <div class="grid">
+          <div class="card" style="margin:0;"><div class="kpi-label">Effective After-Tax Savings Yield</div><div class="kpi-value" id="cmp-eff-yield">0.00%</div><div class="kpi-sub">Blended Year 1 rate</div></div>
+          <div class="card" style="margin:0;"><div class="kpi-label">Savings Net Gain (Horizon)</div><div class="kpi-value text-emerald" id="cmp-save-gain">£0.00</div><div class="kpi-sub">After tax on interest above PSA</div></div>
+          <div class="card" style="margin:0;"><div class="kpi-label">Mortgage Interest Saved</div><div class="kpi-value text-emerald" id="cmp-mort-gain">£0.00</div><div class="kpi-sub">Net of any ERC penalty entered</div></div>
+          <div class="card" style="margin:0;"><div class="kpi-label">Net Benefit Difference</div><div class="kpi-value" id="cmp-diff">£0.00</div><div class="kpi-sub" id="cmp-diff-sub">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAVINGS GOALS -->
+    <div id="tab-goals" class="section">
+      <div class="card">
+        <h3><span id="goal-form-title">Add Custom Savings Goal</span></h3>
+        <form class="form-grid" onsubmit="saveGoal(event)">
+          <input type="hidden" id="goal-edit-id" />
+          <div><label>Goal Name</label><input type="text" id="goal-name" placeholder="e.g. Family Holiday 2027" required /></div>
+          <div><label>Target Amount (£)</label><input type="number" step="0.01" id="goal-target" required /></div>
+          <div><label>Current Saved (£)</label><input type="number" step="0.01" id="goal-current" value="0" required /></div>
+          <div><label>Target Date</label><input type="date" id="goal-date" required /></div>
+          <div><label>Owner / Person</label><select id="goal-owner"><option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option><option>Joint</option></select></div>
+          <div><label>Linked Account</label><select id="goal-account"></select></div>
+          <div style="grid-column:span 2;"><label>Account Details / Ref Notes</label><input type="text" id="goal-notes" placeholder="e.g. Sort code, ISA ref, monthly standing order note" /></div>
+          <div style="display:flex;gap:6px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;" id="goal-submit-btn">Save Goal</button>
+            <button type="button" class="btn" id="goal-cancel-btn" style="display:none;" onclick="resetGoalForm()">Cancel</button>
+          </div>
+        </form>
+      </div>
+      <div id="goals-list" class="grid-2"></div>
+    </div>
+
+    <!-- RECURRING INCOME & EXPENSES -->
+    <div id="tab-recurring" class="section">
+      <div class="card" id="due-panel" style="display:none;">
+        <h3>Due Recurring Items (Review &amp; Post)</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Name</th><th>Type</th><th>Balance</th><th>Rate</th><th></th></tr></thead>
-            <tbody id="accounts-tbody"></tbody>
+            <thead><tr><th>Due Date</th><th>Name</th><th>Type</th><th>Amount</th><th>Owner</th><th>Category</th><th>Action</th></tr></thead>
+            <tbody id="due-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span id="rec-form-title">Add Recurring Rule</span></h3>
+        <form class="form-grid" onsubmit="saveRecurring(event)">
+          <input type="hidden" id="rec-edit-id" />
+          <div><label>Rule Name</label><input type="text" id="rec-name" placeholder="e.g. Mortgage / Salary" required /></div>
+          <div><label>Type</label><select id="rec-type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+          <div><label>Amount (£)</label><input type="number" step="0.01" id="rec-amount" required /></div>
+          <div>
+            <label>Frequency</label>
+            <select id="rec-freq">
+              <option value="weekly">Weekly</option>
+              <option value="monthly" selected>Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="annually">Annually</option>
+            </select>
+          </div>
+          <div><label>Next Due Date</label><input type="date" id="rec-next" required /></div>
+          <div><label>Owner</label><select id="rec-owner"><option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option><option>Joint</option></select></div>
+          <div><label>Category / Bucket</label><select id="rec-bucket"><option>Household</option><option>Personal</option><option>Rental income and losses</option><option>Taxman</option><option>Savings Transfer</option></select></div>
+          <div><label>Account</label><select id="rec-account"></select></div>
+          <div style="display:flex;gap:6px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;" id="rec-submit-btn">Add Rule</button>
+            <button type="button" class="btn" id="rec-cancel-btn" style="display:none;" onclick="resetRecForm()">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>All Recurring Rules</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Amount</th><th>Frequency</th><th>Next Due</th><th>Owner</th><th>Category</th><th></th></tr></thead>
+            <tbody id="rec-tbody"></tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- LEDGER & CSV -->
+    <!-- TRANSACTIONS & CSV -->
     <div id="tab-ledger" class="section">
       <div class="card">
-        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="bucket-pills"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <input type="text" id="tx-search" placeholder="Search description, owner, account..." style="max-width:260px;" oninput="renderAll()" />
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <select id="csv-bucket" style="width:auto;">
-              <option>JE</option><option>KB</option><option>LE</option><option>JE Jr</option>
-              <option>Rental income and losses</option><option>Taxman</option>
-            </select>
-            <button class="btn btn-emerald" onclick="document.getElementById('csv-file-input').click()">Upload CSV</button>
+            <button class="btn btn-emerald" onclick="document.getElementById('csv-file-input').click()">Upload CSV (with Mapper)</button>
           </div>
+        </div>
+        <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span class="kpi-label" style="margin-right:4px;">Owner:</span>
+          <div id="owner-pills" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+        </div>
+        <div style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span class="kpi-label" style="margin-right:4px;">Bucket:</span>
+          <div id="bucket-pills" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Date</th><th>Description</th><th>Bucket</th><th>Account</th><th>Property</th><th>Amount</th><th></th></tr></thead>
+            <thead><tr><th>Date</th><th>Description</th><th>Owner</th><th>Category</th><th>Account</th><th>Property / Box</th><th>Amount</th><th></th></tr></thead>
             <tbody id="tx-tbody"></tbody>
           </table>
         </div>
@@ -259,11 +587,14 @@
 
     <!-- RENTAL & TAX (SA105) -->
     <div id="tab-properties" class="section">
+      <div class="callout callout-amber">
+        <strong>SA105 Note (Section 24):</strong> Under UK tax rules, residential Finance Costs (mortgage interest) are <em>not</em> deducted from rental profit to arrive at Taxable Profit; instead they qualify for a basic-rate (20%) tax credit. The table below separates <strong>Cash Profit</strong> (after Finance Costs) from <strong>Taxable Profit</strong> (before Finance Costs).
+      </div>
       <div class="grid">
         <div class="card"><div class="kpi-label">Total Rental Income</div><div class="kpi-value text-emerald" id="tax-rent">£0.00</div></div>
         <div class="card"><div class="kpi-label">Allowable Expenses</div><div class="kpi-value text-rose" id="tax-exp">£0.00</div></div>
-        <div class="card"><div class="kpi-label">Finance Costs (Sec 24)</div><div class="kpi-value" id="tax-fin">£0.00</div></div>
-        <div class="card"><div class="kpi-label">Net Property Profit</div><div class="kpi-value" id="tax-profit">£0.00</div></div>
+        <div class="card"><div class="kpi-label">Finance Costs (Sec 24)</div><div class="kpi-value text-amber" id="tax-fin">£0.00</div></div>
+        <div class="card"><div class="kpi-label">Taxable Profit (Pre-Sec 24)</div><div class="kpi-value" id="tax-profit">£0.00</div></div>
       </div>
       <div class="card">
         <h3>Add Rental Property</h3>
@@ -293,14 +624,14 @@
           </div>
           <div><label>Amount (£)</label><input type="number" step="0.01" id="ptx-amount" required /></div>
           <div><label>Description</label><input type="text" id="ptx-desc" placeholder="e.g. Boiler service" /></div>
-          <div><button type="submit" class="btn btn-primary" style="width:100%;">Log</button></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Log Entry</button></div>
         </form>
       </div>
       <div class="card">
         <h3>Per-Property SA105 Breakdown</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Property</th><th>Rental Income</th><th>Allowable Expenses</th><th>Finance Costs</th><th>Net Profit</th></tr></thead>
+            <thead><tr><th>Property</th><th>Rental Income</th><th>Allowable Expenses</th><th>Finance Costs (Sec 24)</th><th>Taxable Profit</th><th>Cash Profit</th><th></th></tr></thead>
             <tbody id="prop-tbody"></tbody>
           </table>
         </div>
@@ -309,23 +640,84 @@
 
     <!-- ICE / EMERGENCY INFO -->
     <div id="tab-ice" class="section">
-      <div class="card">
-        <h3>Add ICE Account Details (Encrypted inside .enc)</h3>
+      <div class="card no-print" style="padding:12px 16px;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="ice-redact" checked onchange="renderAll()" />
+            Redact account &amp; card numbers (safe preview / print)
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span id="ice-attach-size" class="badge badge-muted">Attachments: 0 KB</span>
+            <button class="btn" onclick="printIce()">Print ICE Summary</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <h3>Add ICE Bank / Account Details</h3>
         <form class="form-grid" onsubmit="addIceAccount(event)">
           <div><label>Account Name</label><input type="text" id="ice-name" required /></div>
           <div><label>Bank</label><input type="text" id="ice-bank" required /></div>
           <div><label>Sort Code</label><input type="text" id="ice-sort" placeholder="00-00-00" /></div>
           <div><label>Account No.</label><input type="text" id="ice-acc" /></div>
           <div><label>Long Card No. (if CC)</label><input type="text" id="ice-card" /></div>
-          <div><button type="submit" class="btn btn-primary" style="width:100%;">Add ICE Entry</button></div>
+          <div><label>Notes</label><input type="text" id="ice-notes" placeholder="Optional" /></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Add Account</button></div>
         </form>
       </div>
+
       <div class="card">
         <h3>Saved ICE Account Vault</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Account Name</th><th>Bank</th><th>Sort Code</th><th>Account No.</th><th>Long Card No.</th><th></th></tr></thead>
+            <thead><tr><th>Account Name</th><th>Bank</th><th>Sort Code</th><th>Account No.</th><th>Long Card No.</th><th>Notes</th><th class="no-print"></th></tr></thead>
             <tbody id="ice-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <h3>Add Emergency Contact / Solicitor / Executor / Policy</h3>
+        <form class="form-grid" onsubmit="addIceContact(event)">
+          <div><label>Role / Type</label><select id="con-role"><option>Next of Kin</option><option>Solicitor / Will</option><option>Executor</option><option>Life / Home Insurance</option><option>Accountant</option><option>Other</option></select></div>
+          <div><label>Name / Provider</label><input type="text" id="con-name" required /></div>
+          <div><label>Phone / Email</label><input type="text" id="con-phone" /></div>
+          <div><label>Policy / Ref No.</label><input type="text" id="con-ref" /></div>
+          <div><label>Notes</label><input type="text" id="con-notes" /></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Add Contact</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Emergency Contacts &amp; Policies</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Role</th><th>Name / Provider</th><th>Phone / Email</th><th>Policy / Ref</th><th>Notes</th><th class="no-print"></th></tr></thead>
+            <tbody id="ice-contacts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <h3>ICE Sensitive Documents (Passports, Wills, Insurance PDFs/Images)</h3>
+        <p class="text-muted" style="font-size:0.78rem;margin-top:-6px;">Embed encrypted files directly inside your <strong>.enc</strong> backup (recommended max 2 MB per file) or store metadata-only pointing to a secure USB folder.</p>
+        <form class="form-grid" onsubmit="addIceDoc(event)">
+          <div><label>Document Title</label><input type="text" id="doc-title" placeholder="e.g. JE Passport" required /></div>
+          <div><label>Doc Type</label><select id="doc-type"><option>Passport</option><option>Will</option><option>Power of Attorney</option><option>Insurance Policy</option><option>Mortgage Deed</option><option>Other</option></select></div>
+          <div><label>Expiry Date (Optional)</label><input type="date" id="doc-expiry" /></div>
+          <div><label>Storage Mode</label><select id="doc-mode" onchange="toggleDocMode()"><option value="embed">Embed encrypted in .enc</option><option value="meta">Metadata / USB path only</option></select></div>
+          <div id="doc-file-wrap"><label>Upload File (max ~2 MB ideal)</label><input type="file" id="doc-file" /></div>
+          <div id="doc-path-wrap" style="display:none;"><label>USB / Folder Path</label><input type="text" id="doc-path" placeholder="e.g. USB:/Docs/Will_2026.pdf" /></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Save Document</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Saved ICE Documents</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Title</th><th>Type</th><th>Expiry</th><th>Storage / File</th><th>Size</th><th class="no-print"></th></tr></thead>
+            <tbody id="ice-docs-tbody"></tbody>
           </table>
         </div>
       </div>
@@ -335,291 +727,208 @@
   <div id="toast"></div>
 
   <script>
-    const BUCKETS = ['All', 'JE', 'KB', 'LE', 'JE Jr', 'Rental income and losses', 'Taxman'];
+    const OWNERS = ['All', 'JE', 'KB', 'LE', 'JE Jr', 'Joint'];
+    const BUCKETS = ['All', 'Household', 'Personal', 'Rental income and losses', 'Taxman', 'Savings Transfer'];
+    const MAGIC = new Uint8Array([0x46, 0x56, 0x54, 0x32]); // "FVT2"
+    const VERSION = 2;
+    const PBKDF2_ITERS = 150000;
+
+    let activeOwner = 'All';
     let activeBucket = 'All';
+    let isDirty = false;
+    let isUnlocked = false;
     let cryptoMode = 'encrypt';
+    let cryptoSaveAsNew = false;
     let pendingEncBuffer = null;
     let encHandle = null;
+    let idleTimer = null;
+    let csvParsedRows = [];
 
     function getBlankState() {
       return {
         theme: 'light',
+        lastSaved: null,
         accounts: [],
         properties: [],
         transactions: [],
-        iceAccounts: []
+        goals: [],
+        recurring: [],
+        iceAccounts: [],
+        iceContacts: [],
+        iceDocs: []
       };
     }
 
     let state = getBlankState();
 
-    function fmt(n) { return '£' + Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    // --- Helpers ---
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function fmt(n) {
+      return '£' + Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function maskValue(val, visible = 4) {
+      const s = String(val || '');
+      if (!s) return '—';
+      if (s.length <= visible) return '••••';
+      return '•'.repeat(Math.max(4, s.length - visible)) + s.slice(-visible);
+    }
+    function todayStr() { return new Date().toISOString().slice(0, 10); }
     function toast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg; el.style.display = 'block';
-      setTimeout(() => { el.style.display = 'none'; }, 3000);
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = 'none'; }, 3400);
     }
-
-    function applyTheme() {
-      document.body.classList.toggle('dark', state.theme === 'dark');
+    function markDirty(val = true) {
+      isDirty = val;
+      const b = document.getElementById('dirty-badge');
+      if (isDirty) {
+        b.textContent = 'Unsaved Changes';
+        b.className = 'badge badge-amber';
+      } else {
+        b.textContent = 'Saved';
+        b.className = 'badge badge-emerald';
+      }
     }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function applyTheme() { document.body.classList.toggle('dark', state.theme === 'dark'); }
     function toggleTheme() {
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
       applyTheme();
+      markDirty(true);
     }
-
     function switchTab(name) {
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      if (name === 'comparator') calcComparator();
       renderAll();
     }
 
+    // --- Idle Auto-Lock & BeforeUnload ---
+    function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      if (!isUnlocked) return;
+      const mins = parseInt(document.getElementById('autolock-select').value, 10) || 0;
+      if (mins > 0) {
+        idleTimer = setTimeout(() => {
+          lockApp();
+          toast('Vault auto-locked due to inactivity.');
+        }, mins * 60 * 1000);
+      }
+    }
+    ['click', 'keydown', 'mousemove', 'touchstart'].forEach(evt =>
+      window.addEventListener(evt, resetIdleTimer, { passive: true })
+    );
+    window.addEventListener('beforeunload', (e) => {
+      if (isUnlocked && isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    // --- Lock / Start ---
     function startBlank() {
       state = getBlankState();
       encHandle = null;
+      isUnlocked = true;
+      markDirty(false);
       document.getElementById('linked-note').textContent = 'Blank workspace · Remember to Save .enc to your USB';
       document.getElementById('lock-screen').style.display = 'none';
+      resetIdleTimer();
       renderAll();
       toast('Started blank workspace.');
     }
-
     function lockApp() {
+      isUnlocked = false;
+      clearTimeout(idleTimer);
+      // Clear sensitive view data from DOM
+      state = getBlankState();
+      pendingEncBuffer = null;
+      renderAll();
       document.getElementById('lock-screen').style.display = 'flex';
     }
 
-    function addAccount(e) {
-      e.preventDefault();
-      state.accounts.push({
-        id: 'acc_' + Date.now(),
-        name: document.getElementById('acc-name').value.trim(),
-        type: document.getElementById('acc-type').value,
-        balance: parseFloat(document.getElementById('acc-balance').value) || 0,
-        rate: parseFloat(document.getElementById('acc-rate').value) || 0
-      });
-      e.target.reset();
-      renderAll();
-      toast('Account added.');
-    }
-
-    function addTransaction(e) {
-      e.preventDefault();
-      state.transactions.unshift({
-        id: 'tx_' + Date.now(),
-        date: document.getElementById('tx-date').value,
-        description: document.getElementById('tx-desc').value.trim(),
-        type: document.getElementById('tx-type').value,
-        amount: parseFloat(document.getElementById('tx-amount').value) || 0,
-        bucket: document.getElementById('tx-bucket').value,
-        accountId: document.getElementById('tx-account').value,
-        propertyId: '',
-        sa105Box: ''
-      });
-      e.target.reset();
-      document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
-      renderAll();
-      toast('Transaction added.');
-    }
-
-    function addProperty(e) {
-      e.preventDefault();
-      state.properties.push({
-        id: 'prop_' + Date.now(),
-        name: document.getElementById('prop-name').value.trim(),
-        address: document.getElementById('prop-addr').value.trim()
-      });
-      e.target.reset();
-      renderAll();
-      toast('Property added.');
-    }
-
-    function addPropertyTx(e) {
-      e.preventDefault();
-      state.transactions.unshift({
-        id: 'tx_' + Date.now(),
-        date: document.getElementById('ptx-date').value,
-        description: document.getElementById('ptx-desc').value.trim() || document.getElementById('ptx-box').value,
-        type: document.getElementById('ptx-type').value,
-        amount: parseFloat(document.getElementById('ptx-amount').value) || 0,
-        bucket: 'Rental income and losses',
-        accountId: '',
-        propertyId: document.getElementById('ptx-prop').value,
-        sa105Box: document.getElementById('ptx-box').value
-      });
-      e.target.reset();
-      document.getElementById('ptx-date').value = new Date().toISOString().slice(0, 10);
-      renderAll();
-      toast('Property entry logged.');
-    }
-
-    function addIceAccount(e) {
-      e.preventDefault();
-      state.iceAccounts.push({
-        id: 'ice_' + Date.now(),
-        accountName: document.getElementById('ice-name').value.trim(),
-        bank: document.getElementById('ice-bank').value.trim(),
-        sortCode: document.getElementById('ice-sort').value.trim(),
-        accountNumber: document.getElementById('ice-acc').value.trim(),
-        cardNumber: document.getElementById('ice-card').value.trim()
-      });
-      e.target.reset();
-      renderAll();
-      toast('ICE account added.');
-    }
-
-    function onCsvFileInput(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const bucket = document.getElementById('csv-bucket').value;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const lines = String(ev.target.result || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        let count = 0;
-        for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
-          if (cols.length < 3) continue;
-          const amt = parseFloat(cols[2].replace(/[£,]/g, ''));
-          if (isNaN(amt)) continue;
-          state.transactions.unshift({
-            id: 'csv_' + Date.now() + '_' + i,
-            date: cols[0] || new Date().toISOString().slice(0, 10),
-            description: cols[1] || 'CSV Import',
-            type: amt >= 0 ? 'income' : 'expense',
-            amount: Math.abs(amt),
-            bucket,
-            accountId: '',
-            propertyId: '',
-            sa105Box: ''
-          });
-          count++;
-        }
-        renderAll();
-        toast(count ? `Imported ${count} CSV rows into ${bucket}.` : 'No valid CSV rows found.');
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    }
-
-    function renderAll() {
-      applyTheme();
-
-      // KPIs
-      const income = state.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-      const expense = state.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-      const balance = state.accounts.reduce((s, a) => s + (a.type === 'Mortgage' || a.type === 'Credit Card' ? -Math.abs(a.balance) : a.balance), 0);
-      document.getElementById('kpi-income').textContent = fmt(income);
-      document.getElementById('kpi-expense').textContent = fmt(expense);
-      document.getElementById('kpi-net').textContent = fmt(income - expense);
-      document.getElementById('kpi-balance').textContent = fmt(balance);
-
-      // Account & Property dropdowns
-      const accSel = document.getElementById('tx-account');
-      accSel.innerHTML = '<option value="">-- Optional --</option>' + state.accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
-      const propSel = document.getElementById('ptx-prop');
-      propSel.innerHTML = '<option value="">-- Choose Property --</option>' + state.properties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-
-      // Accounts table
-      document.getElementById('accounts-tbody').innerHTML = state.accounts.map(a => `
-        <tr>
-          <td><strong>${a.name}</strong></td>
-          <td><span class="pill">${a.type}</span></td>
-          <td>${fmt(a.balance)}</td>
-          <td>${a.rate}%</td>
-          <td><button class="btn" onclick="state.accounts=state.accounts.filter(x=>x.id!=='${a.id}');renderAll();">Delete</button></td>
-        </tr>
-      `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No accounts yet.</td></tr>';
-
-      // Bucket pills
-      document.getElementById('bucket-pills').innerHTML = BUCKETS.map(b =>
-        `<button class="tab-btn ${activeBucket === b ? 'active' : ''}" onclick="activeBucket='${b}';renderAll();">${b}</button>`
-      ).join('');
-
-      // Transactions table
-      const filtered = activeBucket === 'All' ? state.transactions : state.transactions.filter(t => t.bucket === activeBucket);
-      document.getElementById('tx-tbody').innerHTML = filtered.map(t => {
-        const acc = (state.accounts.find(a => a.id === t.accountId) || {}).name || '—';
-        const prop = (state.properties.find(p => p.id === t.propertyId) || {}).name || '—';
-        return `<tr>
-          <td>${t.date}</td>
-          <td>${t.description}</td>
-          <td><span class="pill">${t.bucket}</span></td>
-          <td>${acc}</td>
-          <td>${prop}</td>
-          <td class="${t.type === 'income' ? 'text-emerald' : 'text-rose'}"><strong>${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</strong></td>
-          <td><button class="btn" onclick="state.transactions=state.transactions.filter(x=>x.id!=='${t.id}');renderAll();">Delete</button></td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No transactions yet.</td></tr>';
-
-      // Rental & Tax SA105
-      let totRent = 0, totExp = 0, totFin = 0;
-      const propRows = state.properties.map(p => {
-        const ptx = state.transactions.filter(t => t.propertyId === p.id);
-        const r = ptx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-        const f = ptx.filter(t => t.type === 'expense' && t.sa105Box === 'Finance Costs (Sec 24)').reduce((s, t) => s + t.amount, 0);
-        const ex = ptx.filter(t => t.type === 'expense' && t.sa105Box !== 'Finance Costs (Sec 24)').reduce((s, t) => s + t.amount, 0);
-        totRent += r; totExp += ex; totFin += f;
-        return `<tr><td><strong>${p.name}</strong></td><td>${fmt(r)}</td><td>${fmt(ex)}</td><td>${fmt(f)}</td><td><strong>${fmt(r - ex)}</strong></td></tr>`;
-      }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No rental properties added yet.</td></tr>';
-      document.getElementById('tax-rent').textContent = fmt(totRent);
-      document.getElementById('tax-exp').textContent = fmt(totExp);
-      document.getElementById('tax-fin').textContent = fmt(totFin);
-      document.getElementById('tax-profit').textContent = fmt(totRent - totExp);
-      document.getElementById('prop-tbody').innerHTML = propRows;
-
-      // ICE table
-      document.getElementById('ice-tbody').innerHTML = state.iceAccounts.map(i => `
-        <tr>
-          <td><strong>${i.accountName}</strong></td>
-          <td>${i.bank}</td>
-          <td>${i.sortCode || '—'}</td>
-          <td>${i.accountNumber || '—'}</td>
-          <td>${i.cardNumber || '—'}</td>
-          <td><button class="btn" onclick="state.iceAccounts=state.iceAccounts.filter(x=>x.id!=='${i.id}');renderAll();">Delete</button></td>
-        </tr>
-      `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No ICE account details saved yet.</td></tr>';
-    }
-
-    // --- AES-256-GCM Encryption (Offline Web Crypto API) ---
-    async function deriveKey(pass, salt) {
+    // --- Crypto Vault (FVT2 Header + PBKDF2-SHA256 + AES-256-GCM) ---
+    async function deriveKey(pass, salt, iters = PBKDF2_ITERS) {
       const enc = new TextEncoder();
       const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
-      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: iters, hash: 'SHA-256' },
+        base,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
     }
     async function encryptState(pass) {
+      state.lastSaved = new Date().toISOString();
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const key = await deriveKey(pass, salt);
-      const data = new TextEncoder().encode(JSON.stringify(state));
-      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
-      const out = new Uint8Array(16 + 12 + cipher.byteLength);
-      out.set(salt, 0); out.set(iv, 16); out.set(new Uint8Array(cipher), 28);
+      const key = await deriveKey(pass, salt, PBKDF2_ITERS);
+      const plain = new TextEncoder().encode(JSON.stringify(state));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+      // Format: [4: MAGIC 'FVT2'][1: VERSION][16: SALT][12: IV][N: CIPHERTEXT]
+      const out = new Uint8Array(4 + 1 + 16 + 12 + cipher.byteLength);
+      out.set(MAGIC, 0);
+      out[4] = VERSION;
+      out.set(salt, 5);
+      out.set(iv, 21);
+      out.set(new Uint8Array(cipher), 33);
       return new Blob([out], { type: 'application/octet-stream' });
     }
     async function decryptState(buf, pass) {
       const bytes = new Uint8Array(buf);
-      const salt = bytes.slice(0, 16);
-      const iv = bytes.slice(16, 28);
-      const data = bytes.slice(28);
-      const key = await deriveKey(pass, salt);
-      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
-      return JSON.parse(new TextDecoder().decode(plain));
+      const hasMagic = bytes.length > 33 &&
+        bytes[0] === MAGIC[0] && bytes[1] === MAGIC[1] && bytes[2] === MAGIC[2] && bytes[3] === MAGIC[3];
+      if (hasMagic) {
+        const salt = bytes.slice(5, 21);
+        const iv = bytes.slice(21, 33);
+        const data = bytes.slice(33);
+        const key = await deriveKey(pass, salt, PBKDF2_ITERS);
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+        return JSON.parse(new TextDecoder().decode(plain));
+      } else {
+        // Legacy v1 fallback (salt[0..16], iv[16..28], cipher[28..], 100k iters)
+        const salt = bytes.slice(0, 16);
+        const iv = bytes.slice(16, 28);
+        const data = bytes.slice(28);
+        const key = await deriveKey(pass, salt, 100000);
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+        return JSON.parse(new TextDecoder().decode(plain));
+      }
     }
-
-    function openCryptoModal(mode) {
+    function openCryptoModal(mode, saveAsNew = false) {
       cryptoMode = mode;
+      cryptoSaveAsNew = saveAsNew;
       document.getElementById('crypto-pass').value = '';
       document.getElementById('crypto-pass-confirm').value = '';
-      document.getElementById('crypto-title').textContent = mode === 'encrypt' ? 'Save Encrypted Backup (.enc)' : 'Unlock Encrypted Backup (.enc)';
+      document.getElementById('crypto-title').textContent = mode === 'encrypt'
+        ? (saveAsNew ? 'Save As New .enc Backup' : 'Save Encrypted Backup (.enc)')
+        : 'Unlock Encrypted Backup (.enc)';
+      document.getElementById('crypto-subtitle').textContent = mode === 'encrypt'
+        ? 'Uses FVT2 header · PBKDF2-SHA256 (150,000 iterations) · AES-256-GCM.'
+        : 'Enter the passphrase used to encrypt this backup file.';
       document.getElementById('crypto-confirm-wrap').style.display = mode === 'encrypt' ? 'block' : 'none';
-      document.getElementById('crypto-submit-btn').textContent = mode === 'encrypt' ? 'Save .enc' : 'Unlock';
+      document.getElementById('crypto-submit-btn').textContent = mode === 'encrypt' ? 'Encrypt & Save' : 'Unlock Vault';
       document.getElementById('crypto-modal').classList.add('open');
     }
-    function closeCryptoModal() { document.getElementById('crypto-modal').classList.remove('open'); }
+    function saveEnc(saveAsNew) { openCryptoModal('encrypt', saveAsNew); }
 
     async function triggerLoadEnc() {
       if (window.showOpenFilePicker) {
         try {
-          const [handle] = await window.showOpenFilePicker({ types: [{ description: 'Encrypted Backup', accept: { 'application/octet-stream': ['.enc', '.bin'] } }] });
+          const [handle] = await window.showOpenFilePicker({
+            types: [{ description: 'Encrypted Vault', accept: { 'application/octet-stream': ['.enc', '.bin'] } }]
+          });
           encHandle = handle;
           const file = await handle.getFile();
           pendingEncBuffer = await file.arrayBuffer();
@@ -632,49 +941,933 @@
       }
       document.getElementById('enc-file-input').click();
     }
-
     function onEncFileInput(e) {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = (ev) => { pendingEncBuffer = ev.target.result; openCryptoModal('decrypt'); };
+      r.onload = (ev) => {
+        pendingEncBuffer = ev.target.result;
+        document.getElementById('linked-note').textContent = 'Loaded file: ' + f.name;
+        openCryptoModal('decrypt');
+      };
       r.readAsArrayBuffer(f);
       e.target.value = '';
     }
-
     async function handleCryptoSubmit(e) {
       e.preventDefault();
       const pass = document.getElementById('crypto-pass').value;
       if (cryptoMode === 'encrypt') {
-        if (pass !== document.getElementById('crypto-pass-confirm').value) { toast('Passphrases do not match.'); return; }
+        if (pass !== document.getElementById('crypto-pass-confirm').value) {
+          toast('Passphrases do not match.');
+          return;
+        }
         const blob = await encryptState(pass);
-        const name = 'finance-backup-' + new Date().toISOString().slice(0, 10) + '.enc';
-        if (encHandle && encHandle.createWritable) {
+        const suggested = 'finance-vault-' + todayStr() + '.enc';
+        if (!cryptoSaveAsNew && encHandle && encHandle.createWritable) {
           try {
             const w = await encHandle.createWritable();
             await w.write(blob); await w.close();
-            closeCryptoModal(); toast('Saved directly to ' + encHandle.name); return;
+            markDirty(false);
+            closeModal('crypto-modal');
+            renderAll();
+            toast('Saved directly to ' + encHandle.name);
+            return;
           } catch (_) { encHandle = null; }
         }
+        if (cryptoSaveAsNew && window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: suggested,
+              types: [{ description: 'Encrypted Vault', accept: { 'application/octet-stream': ['.enc'] } }]
+            });
+            const w = await handle.createWritable();
+            await w.write(blob); await w.close();
+            encHandle = handle;
+            document.getElementById('linked-note').textContent = 'Linked file: ' + handle.name;
+            markDirty(false);
+            closeModal('crypto-modal');
+            renderAll();
+            toast('Saved new backup: ' + handle.name);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = name; a.click();
-        closeCryptoModal(); toast('Encrypted backup downloaded: ' + name);
+        a.href = URL.createObjectURL(blob);
+        a.download = suggested;
+        a.click();
+        markDirty(false);
+        closeModal('crypto-modal');
+        renderAll();
+        toast('Downloaded encrypted backup: ' + suggested);
       } else {
         try {
           const loaded = await decryptState(pendingEncBuffer, pass);
           state = Object.assign(getBlankState(), loaded || {});
-          closeCryptoModal();
+          isUnlocked = true;
+          markDirty(false);
+          closeModal('crypto-modal');
           document.getElementById('lock-screen').style.display = 'none';
-          renderAll(); toast('Backup unlocked!');
+          resetIdleTimer();
+          renderAll();
+          toast('Vault unlocked successfully.');
         } catch (_) {
-          toast('Wrong passphrase or corrupted file.');
+          toast('Wrong passphrase or corrupted/unsupported .enc file.');
         }
       }
     }
 
+    // --- Unencrypted Exports ---
+    function exportUnencryptedJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'finance-vault-UNENCRYPTED-' + todayStr() + '.json';
+      a.click();
+      toast('Exported UNENCRYPTED JSON. Store securely or delete after use.');
+    }
+    function exportTransactionsCsv() {
+      const headers = ['Date', 'Description', 'Type', 'Amount', 'Owner', 'Category', 'Account', 'Property', 'SA105Box'];
+      const rows = state.transactions.map(t => {
+        const acc = (state.accounts.find(a => a.id === t.accountId) || {}).name || '';
+        const prop = (state.properties.find(p => p.id === t.propertyId) || {}).name || '';
+        return [t.date, t.description, t.type, t.amount, t.owner || '', t.bucket || '', acc, prop, t.sa105Box || '']
+          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'transactions-UNENCRYPTED-' + todayStr() + '.csv';
+      a.click();
+      toast('Exported UNENCRYPTED CSV.');
+    }
+
+    // --- Accounts & Mortgages ---
+    function saveAccount(e) {
+      e.preventDefault();
+      const editId = document.getElementById('acc-edit-id').value;
+      const obj = {
+        id: editId || 'acc_' + Date.now(),
+        name: document.getElementById('acc-name').value.trim(),
+        type: document.getElementById('acc-type').value,
+        owner: document.getElementById('acc-owner').value,
+        balance: parseFloat(document.getElementById('acc-balance').value) || 0,
+        rate: parseFloat(document.getElementById('acc-rate').value) || 0,
+        ref: document.getElementById('acc-ref').value.trim()
+      };
+      if (editId) {
+        const idx = state.accounts.findIndex(a => a.id === editId);
+        if (idx >= 0) state.accounts[idx] = obj;
+        toast('Account updated.');
+      } else {
+        state.accounts.push(obj);
+        toast('Account added.');
+      }
+      resetAccountForm();
+      markDirty(true);
+      renderAll();
+    }
+    function editAccount(id) {
+      const a = state.accounts.find(x => x.id === id); if (!a) return;
+      document.getElementById('acc-edit-id').value = a.id;
+      document.getElementById('acc-name').value = a.name;
+      document.getElementById('acc-type').value = a.type;
+      document.getElementById('acc-owner').value = a.owner || 'Joint';
+      document.getElementById('acc-balance').value = a.balance;
+      document.getElementById('acc-rate').value = a.rate || 0;
+      document.getElementById('acc-ref').value = a.ref || '';
+      document.getElementById('acc-form-title').textContent = 'Edit Account';
+      document.getElementById('acc-submit-btn').textContent = 'Update';
+      document.getElementById('acc-cancel-btn').style.display = 'inline-block';
+    }
+    function resetAccountForm() {
+      document.getElementById('acc-edit-id').value = '';
+      document.getElementById('acc-name').value = '';
+      document.getElementById('acc-balance').value = '0';
+      document.getElementById('acc-rate').value = '0';
+      document.getElementById('acc-ref').value = '';
+      document.getElementById('acc-form-title').textContent = 'Add Account / Mortgage / Savings';
+      document.getElementById('acc-submit-btn').textContent = 'Add';
+      document.getElementById('acc-cancel-btn').style.display = 'none';
+    }
+    function deleteAccount(id) {
+      state.accounts = state.accounts.filter(x => x.id !== id);
+      markDirty(true);
+      renderAll();
+    }
+
+    // --- Transactions ---
+    function adjustAccountBalance(accountId, type, amount) {
+      const acc = state.accounts.find(a => a.id === accountId);
+      if (!acc) return;
+      const isDebt = acc.type === 'Mortgage' || acc.type === 'Credit Card';
+      if (isDebt) {
+        // Paying into a debt reduces balance; expense increases debt
+        acc.balance += (type === 'income' ? -amount : amount);
+      } else {
+        acc.balance += (type === 'income' ? amount : -amount);
+      }
+    }
+    function addTransaction(e) {
+      e.preventDefault();
+      const tx = {
+        id: 'tx_' + Date.now(),
+        date: document.getElementById('tx-date').value,
+        description: document.getElementById('tx-desc').value.trim(),
+        type: document.getElementById('tx-type').value,
+        amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+        owner: document.getElementById('tx-owner').value,
+        bucket: document.getElementById('tx-bucket').value,
+        accountId: document.getElementById('tx-account').value,
+        propertyId: '',
+        sa105Box: ''
+      };
+      state.transactions.unshift(tx);
+      if (tx.accountId && document.getElementById('tx-adjust-bal').checked) {
+        adjustAccountBalance(tx.accountId, tx.type, tx.amount);
+      }
+      e.target.reset();
+      document.getElementById('tx-date').value = todayStr();
+      document.getElementById('tx-adjust-bal').checked = true;
+      markDirty(true);
+      renderAll();
+      toast('Transaction added.');
+    }
+    function openEditTx(id) {
+      const t = state.transactions.find(x => x.id === id); if (!t) return;
+      document.getElementById('etx-id').value = t.id;
+      document.getElementById('etx-date').value = t.date;
+      document.getElementById('etx-type').value = t.type;
+      document.getElementById('etx-desc').value = t.description;
+      document.getElementById('etx-amount').value = t.amount;
+      document.getElementById('etx-owner').value = t.owner || 'JE';
+      document.getElementById('etx-bucket').value = t.bucket || 'Household';
+      document.getElementById('etx-account').innerHTML = '<option value="">-- Optional --</option>' +
+        state.accounts.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === t.accountId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+      document.getElementById('edit-tx-modal').classList.add('open');
+    }
+    function saveEditedTransaction(e) {
+      e.preventDefault();
+      const id = document.getElementById('etx-id').value;
+      const t = state.transactions.find(x => x.id === id); if (!t) return;
+      t.date = document.getElementById('etx-date').value;
+      t.type = document.getElementById('etx-type').value;
+      t.description = document.getElementById('etx-desc').value.trim();
+      t.amount = parseFloat(document.getElementById('etx-amount').value) || 0;
+      t.owner = document.getElementById('etx-owner').value;
+      t.bucket = document.getElementById('etx-bucket').value;
+      t.accountId = document.getElementById('etx-account').value;
+      closeModal('edit-tx-modal');
+      markDirty(true);
+      renderAll();
+      toast('Transaction updated.');
+    }
+    function deleteTx(id) {
+      state.transactions = state.transactions.filter(x => x.id !== id);
+      markDirty(true);
+      renderAll();
+    }
+
+    // --- CSV Import with Mapper & Duplicate Detection ---
+    function parseCsvLine(line) {
+      const out = []; let cur = ''; let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          out.push(cur.trim()); cur = '';
+        } else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+    function onCsvFileInput(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const lines = String(ev.target.result || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) { toast('CSV needs a header row and at least one data row.'); return; }
+        csvParsedRows = lines.map(parseCsvLine);
+        const headers = csvParsedRows[0];
+        const opts = headers.map((h, i) => `<option value="${i}">${escapeHtml(h || 'Col ' + (i + 1))}</option>`).join('');
+        ['map-date', 'map-desc', 'map-amount', 'map-debit', 'map-credit'].forEach(id => {
+          document.getElementById(id).innerHTML = opts;
+        });
+        // Auto-guess columns
+        headers.forEach((h, i) => {
+          const lh = h.toLowerCase();
+          if (lh.includes('date')) document.getElementById('map-date').value = i;
+          if (lh.includes('desc') || lh.includes('name') || lh.includes('narr')) document.getElementById('map-desc').value = i;
+          if (lh.includes('amount') || lh.includes('value')) document.getElementById('map-amount').value = i;
+          if (lh.includes('debit') || lh.includes('out')) document.getElementById('map-debit').value = i;
+          if (lh.includes('credit') || lh.includes('in')) document.getElementById('map-credit').value = i;
+        });
+        document.getElementById('map-account').innerHTML = '<option value="">-- Optional --</option>' +
+          state.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
+        const preview = csvParsedRows.slice(0, 6).map((row, rIdx) =>
+          '<tr>' + row.map(c => rIdx === 0 ? `<th>${escapeHtml(c)}</th>` : `<td>${escapeHtml(c)}</td>`).join('') + '</tr>'
+        ).join('');
+        document.getElementById('csv-preview-table').innerHTML = preview;
+        document.getElementById('csv-modal').classList.add('open');
+      };
+      r.readAsText(file);
+      e.target.value = '';
+    }
+    function toggleCsvAmountMode() {
+      const m = document.getElementById('map-mode').value;
+      document.getElementById('map-single-wrap').style.display = m === 'single' ? 'block' : 'none';
+      document.getElementById('map-debit-wrap').style.display = m === 'split' ? 'block' : 'none';
+      document.getElementById('map-credit-wrap').style.display = m === 'split' ? 'block' : 'none';
+    }
+    function normalizeDate(raw, ukMode) {
+      const s = String(raw || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (m) {
+        let p1 = m[1].padStart(2, '0'), p2 = m[2].padStart(2, '0'), y = m[3];
+        if (y.length === 2) y = '20' + y;
+        return ukMode ? `${y}-${p2}-${p1}` : `${y}-${p1}-${p2}`;
+      }
+      return todayStr();
+    }
+    function txHash(date, amount, desc) {
+      return `${date}|${Number(amount).toFixed(2)}|${String(desc).trim().toLowerCase()}`;
+    }
+    function executeCsvImport() {
+      const di = parseInt(document.getElementById('map-date').value, 10);
+      const dsc = parseInt(document.getElementById('map-desc').value, 10);
+      const mode = document.getElementById('map-mode').value;
+      const ai = parseInt(document.getElementById('map-amount').value, 10);
+      const dbi = parseInt(document.getElementById('map-debit').value, 10);
+      const cri = parseInt(document.getElementById('map-credit').value, 10);
+      const owner = document.getElementById('map-owner').value;
+      const bucket = document.getElementById('map-bucket').value;
+      const accountId = document.getElementById('map-account').value;
+      const ukDate = document.getElementById('map-uk-date').checked;
+
+      const existing = new Set(state.transactions.map(t => txHash(t.date, t.amount, t.description)));
+      let added = 0, skipped = 0;
+
+      for (let i = 1; i < csvParsedRows.length; i++) {
+        const row = csvParsedRows[i];
+        const date = normalizeDate(row[di], ukDate);
+        const desc = (row[dsc] || 'CSV Import').trim();
+        let amount = 0, type = 'expense';
+        if (mode === 'single') {
+          const val = parseFloat(String(row[ai] || '').replace(/[£,]/g, ''));
+          if (isNaN(val) || val === 0) continue;
+          type = val >= 0 ? 'income' : 'expense';
+          amount = Math.abs(val);
+        } else {
+          const deb = parseFloat(String(row[dbi] || '').replace(/[£,]/g, '')) || 0;
+          const cred = parseFloat(String(row[cri] || '').replace(/[£,]/g, '')) || 0;
+          if (cred > 0) { type = 'income'; amount = cred; }
+          else if (deb !== 0) { type = 'expense'; amount = Math.abs(deb); }
+          else continue;
+        }
+        const h = txHash(date, amount, desc);
+        if (existing.has(h)) { skipped++; continue; }
+        existing.add(h);
+        state.transactions.unshift({
+          id: 'csv_' + Date.now() + '_' + i,
+          date, description: desc, type, amount, owner, bucket, accountId, propertyId: '', sa105Box: ''
+        });
+        added++;
+      }
+      closeModal('csv-modal');
+      if (added > 0) markDirty(true);
+      renderAll();
+      toast(`Imported ${added} row(s). Skipped ${skipped} duplicate(s).`);
+    }
+
+    // --- Savings vs. Mortgage Comparator ---
+    function calcComparator() {
+      const mode = document.getElementById('cmp-mode').value;
+      const surplus = Math.max(0, parseFloat(document.getElementById('cmp-surplus').value) || 0);
+      const years = Math.max(1, Math.min(30, parseInt(document.getElementById('cmp-years').value, 10) || 5));
+      const mRate = (parseFloat(document.getElementById('cmp-mrate').value) || 0) / 100;
+      const mType = document.getElementById('cmp-mtype').value;
+      const ercPct = (parseFloat(document.getElementById('cmp-erc').value) || 0) / 100;
+      const sRate = (parseFloat(document.getElementById('cmp-srate').value) || 0) / 100;
+      const taxRate = parseFloat(document.getElementById('cmp-tax').value) || 0;
+      const psa = Math.max(0, parseFloat(document.getElementById('cmp-psa').value) || 0);
+
+      // Simulate year-by-year compounding
+      let saveBal = 0, totalContrib = 0, totalSaveInterestNet = 0;
+      let mortGain = 0;
+      const ercCost = mode === 'lump' ? surplus * ercPct : (surplus * 12) * ercPct;
+
+      if (mode === 'lump') {
+        saveBal = surplus; totalContrib = surplus;
+        for (let y = 1; y <= years; y++) {
+          const grossInt = saveBal * sRate;
+          const taxable = taxRate > 0 ? Math.max(0, grossInt - psa) : 0;
+          const netInt = grossInt - taxable * taxRate;
+          saveBal += netInt;
+          totalSaveInterestNet += netInt;
+        }
+        // Effective mortgage interest saved
+        mortGain = surplus * (Math.pow(1 + mRate, years) - 1) - (mType === 'offset' ? 0 : ercCost);
+      } else {
+        const monthlyS = sRate / 12;
+        const monthlyM = mRate / 12;
+        let mSim = 0;
+        for (let y = 1; y <= years; y++) {
+          let yrGross = 0;
+          for (let m = 0; m < 12; m++) {
+            saveBal += surplus;
+            totalContrib += surplus;
+            const gi = saveBal * monthlyS;
+            yrGross += gi;
+            saveBal += gi;
+            mSim = (mSim + surplus) * (1 + monthlyM);
+          }
+          const taxable = taxRate > 0 ? Math.max(0, yrGross - psa) : 0;
+          const taxDue = taxable * taxRate;
+          saveBal -= taxDue;
+          totalSaveInterestNet += (yrGross - taxDue);
+        }
+        mortGain = (mSim - totalContrib) - (mType === 'offset' ? 0 : ercCost);
+      }
+
+      const yr1Base = mode === 'lump' ? surplus : surplus * 6.5;
+      const yr1Gross = yr1Base * sRate;
+      const yr1Tax = taxRate > 0 ? Math.max(0, yr1Gross - psa) * taxRate : 0;
+      const effYield = yr1Base > 0 ? ((yr1Gross - yr1Tax) / yr1Base) * 100 : 0;
+      const diff = totalSaveInterestNet - mortGain;
+
+      document.getElementById('cmp-eff-yield').textContent = effYield.toFixed(2) + '%';
+      document.getElementById('cmp-save-gain').textContent = fmt(totalSaveInterestNet);
+      document.getElementById('cmp-mort-gain').textContent = fmt(mortGain);
+      document.getElementById('cmp-diff').textContent = fmt(Math.abs(diff));
+      document.getElementById('cmp-diff-sub').textContent = diff >= 0 ? 'In favour of Savings' : 'In favour of Mortgage';
+
+      const verdictEl = document.getElementById('cmp-verdict');
+      let ercWarn = ercPct > 0 && mType !== 'offset'
+        ? ` <span class="badge badge-rose">ERC Warning: ${(ercPct * 100).toFixed(1)}% penalty factored in (${fmt(ercCost)})</span>`
+        : '';
+      if (diff >= 0) {
+        verdictEl.className = 'callout callout-emerald';
+        verdictEl.innerHTML = `<strong>Verdict: Savings / ISA wins by ${fmt(diff)}</strong> over ${years} year(s). Your effective after-tax yield (${effYield.toFixed(2)}%) beats the mortgage rate (${(mRate * 100).toFixed(2)}%) net of penalties.${ercWarn}`;
+      } else {
+        verdictEl.className = 'callout callout-amber';
+        verdictEl.innerHTML = `<strong>Verdict: Overpaying the Mortgage wins by ${fmt(Math.abs(diff))}</strong> over ${years} year(s). Guaranteed return of ${(mRate * 100).toFixed(2)}% tax-free beats your after-tax savings yield (${effYield.toFixed(2)}%).${ercWarn}`;
+      }
+    }
+
+    // --- Savings Goals ---
+    function saveGoal(e) {
+      e.preventDefault();
+      const editId = document.getElementById('goal-edit-id').value;
+      const obj = {
+        id: editId || 'goal_' + Date.now(),
+        name: document.getElementById('goal-name').value.trim(),
+        target: parseFloat(document.getElementById('goal-target').value) || 0,
+        current: parseFloat(document.getElementById('goal-current').value) || 0,
+        targetDate: document.getElementById('goal-date').value,
+        owner: document.getElementById('goal-owner').value,
+        accountId: document.getElementById('goal-account').value,
+        notes: document.getElementById('goal-notes').value.trim()
+      };
+      if (editId) {
+        const idx = state.goals.findIndex(g => g.id === editId);
+        if (idx >= 0) state.goals[idx] = obj;
+        toast('Goal updated.');
+      } else {
+        state.goals.push(obj);
+        toast('Goal added.');
+      }
+      resetGoalForm();
+      markDirty(true);
+      renderAll();
+    }
+    function editGoal(id) {
+      const g = state.goals.find(x => x.id === id); if (!g) return;
+      document.getElementById('goal-edit-id').value = g.id;
+      document.getElementById('goal-name').value = g.name;
+      document.getElementById('goal-target').value = g.target;
+      document.getElementById('goal-current').value = g.current;
+      document.getElementById('goal-date').value = g.targetDate;
+      document.getElementById('goal-owner').value = g.owner || 'Joint';
+      document.getElementById('goal-account').value = g.accountId || '';
+      document.getElementById('goal-notes').value = g.notes || '';
+      document.getElementById('goal-form-title').textContent = 'Edit Savings Goal';
+      document.getElementById('goal-submit-btn').textContent = 'Update Goal';
+      document.getElementById('goal-cancel-btn').style.display = 'inline-block';
+    }
+    function resetGoalForm() {
+      document.getElementById('goal-edit-id').value = '';
+      document.getElementById('goal-name').value = '';
+      document.getElementById('goal-target').value = '';
+      document.getElementById('goal-current').value = '0';
+      document.getElementById('goal-notes').value = '';
+      document.getElementById('goal-form-title').textContent = 'Add Custom Savings Goal';
+      document.getElementById('goal-submit-btn').textContent = 'Save Goal';
+      document.getElementById('goal-cancel-btn').style.display = 'none';
+    }
+    function deleteGoal(id) {
+      state.goals = state.goals.filter(x => x.id !== id);
+      markDirty(true);
+      renderAll();
+    }
+
+    // --- Recurring Rules ---
+    function advanceDate(dateStr, freq) {
+      const d = new Date(dateStr + 'T12:00:00');
+      if (freq === 'weekly') d.setDate(d.getDate() + 7);
+      else if (freq === 'monthly') d.setMonth(d.getMonth() + 1);
+      else if (freq === 'quarterly') d.setMonth(d.getMonth() + 3);
+      else if (freq === 'annually') d.setFullYear(d.getFullYear() + 1);
+      return d.toISOString().slice(0, 10);
+    }
+    function saveRecurring(e) {
+      e.preventDefault();
+      const editId = document.getElementById('rec-edit-id').value;
+      const obj = {
+        id: editId || 'rec_' + Date.now(),
+        name: document.getElementById('rec-name').value.trim(),
+        type: document.getElementById('rec-type').value,
+        amount: parseFloat(document.getElementById('rec-amount').value) || 0,
+        freq: document.getElementById('rec-freq').value,
+        nextDue: document.getElementById('rec-next').value,
+        owner: document.getElementById('rec-owner').value,
+        bucket: document.getElementById('rec-bucket').value,
+        accountId: document.getElementById('rec-account').value
+      };
+      if (editId) {
+        const idx = state.recurring.findIndex(r => r.id === editId);
+        if (idx >= 0) state.recurring[idx] = obj;
+        toast('Recurring rule updated.');
+      } else {
+        state.recurring.push(obj);
+        toast('Recurring rule added.');
+      }
+      resetRecForm();
+      markDirty(true);
+      renderAll();
+    }
+    function editRec(id) {
+      const r = state.recurring.find(x => x.id === id); if (!r) return;
+      document.getElementById('rec-edit-id').value = r.id;
+      document.getElementById('rec-name').value = r.name;
+      document.getElementById('rec-type').value = r.type;
+      document.getElementById('rec-amount').value = r.amount;
+      document.getElementById('rec-freq').value = r.freq;
+      document.getElementById('rec-next').value = r.nextDue;
+      document.getElementById('rec-owner').value = r.owner;
+      document.getElementById('rec-bucket').value = r.bucket;
+      document.getElementById('rec-account').value = r.accountId || '';
+      document.getElementById('rec-form-title').textContent = 'Edit Recurring Rule';
+      document.getElementById('rec-submit-btn').textContent = 'Update Rule';
+      document.getElementById('rec-cancel-btn').style.display = 'inline-block';
+    }
+    function resetRecForm() {
+      document.getElementById('rec-edit-id').value = '';
+      document.getElementById('rec-name').value = '';
+      document.getElementById('rec-amount').value = '';
+      document.getElementById('rec-next').value = todayStr();
+      document.getElementById('rec-form-title').textContent = 'Add Recurring Rule';
+      document.getElementById('rec-submit-btn').textContent = 'Add Rule';
+      document.getElementById('rec-cancel-btn').style.display = 'none';
+    }
+    function postDueRule(id) {
+      const r = state.recurring.find(x => x.id === id); if (!r) return;
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        date: r.nextDue,
+        description: r.name + ' (Recurring)',
+        type: r.type,
+        amount: r.amount,
+        owner: r.owner,
+        bucket: r.bucket,
+        accountId: r.accountId || '',
+        propertyId: '',
+        sa105Box: ''
+      });
+      if (r.accountId) adjustAccountBalance(r.accountId, r.type, r.amount);
+      r.nextDue = advanceDate(r.nextDue, r.freq);
+      markDirty(true);
+      renderAll();
+      toast(`Posted "${r.name}". Next due: ${r.nextDue}`);
+    }
+    function deleteRec(id) {
+      state.recurring = state.recurring.filter(x => x.id !== id);
+      markDirty(true);
+      renderAll();
+    }
+
+    // --- Rental & Tax (SA105) ---
+    function addProperty(e) {
+      e.preventDefault();
+      state.properties.push({
+        id: 'prop_' + Date.now(),
+        name: document.getElementById('prop-name').value.trim(),
+        address: document.getElementById('prop-addr').value.trim()
+      });
+      e.target.reset();
+      markDirty(true);
+      renderAll();
+      toast('Property added.');
+    }
+    function deleteProperty(id) {
+      state.properties = state.properties.filter(x => x.id !== id);
+      markDirty(true);
+      renderAll();
+    }
+    function addPropertyTx(e) {
+      e.preventDefault();
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        date: document.getElementById('ptx-date').value,
+        description: document.getElementById('ptx-desc').value.trim() || document.getElementById('ptx-box').value,
+        type: document.getElementById('ptx-type').value,
+        amount: parseFloat(document.getElementById('ptx-amount').value) || 0,
+        owner: 'Joint',
+        bucket: 'Rental income and losses',
+        accountId: '',
+        propertyId: document.getElementById('ptx-prop').value,
+        sa105Box: document.getElementById('ptx-box').value
+      });
+      e.target.reset();
+      document.getElementById('ptx-date').value = todayStr();
+      markDirty(true);
+      renderAll();
+      toast('Property entry logged.');
+    }
+
+    // --- ICE Vault ---
+    function addIceAccount(e) {
+      e.preventDefault();
+      state.iceAccounts.push({
+        id: 'ice_' + Date.now(),
+        accountName: document.getElementById('ice-name').value.trim(),
+        bank: document.getElementById('ice-bank').value.trim(),
+        sortCode: document.getElementById('ice-sort').value.trim(),
+        accountNumber: document.getElementById('ice-acc').value.trim(),
+        cardNumber: document.getElementById('ice-card').value.trim(),
+        notes: document.getElementById('ice-notes').value.trim()
+      });
+      e.target.reset();
+      markDirty(true);
+      renderAll();
+      toast('ICE account saved.');
+    }
+    function addIceContact(e) {
+      e.preventDefault();
+      state.iceContacts.push({
+        id: 'con_' + Date.now(),
+        role: document.getElementById('con-role').value,
+        name: document.getElementById('con-name').value.trim(),
+        phone: document.getElementById('con-phone').value.trim(),
+        ref: document.getElementById('con-ref').value.trim(),
+        notes: document.getElementById('con-notes').value.trim()
+      });
+      e.target.reset();
+      markDirty(true);
+      renderAll();
+      toast('Emergency contact saved.');
+    }
+    function toggleDocMode() {
+      const m = document.getElementById('doc-mode').value;
+      document.getElementById('doc-file-wrap').style.display = m === 'embed' ? 'block' : 'none';
+      document.getElementById('doc-path-wrap').style.display = m === 'meta' ? 'block' : 'none';
+    }
+    function addIceDoc(e) {
+      e.preventDefault();
+      const title = document.getElementById('doc-title').value.trim();
+      const type = document.getElementById('doc-type').value;
+      const expiry = document.getElementById('doc-expiry').value;
+      const mode = document.getElementById('doc-mode').value;
+
+      if (mode === 'meta') {
+        state.iceDocs.push({
+          id: 'doc_' + Date.now(),
+          title, type, expiry, mode: 'meta',
+          path: document.getElementById('doc-path').value.trim(),
+          fileName: '', dataUrl: '', sizeBytes: 0
+        });
+        e.target.reset(); toggleDocMode(); markDirty(true); renderAll();
+        toast('Document metadata saved.');
+        return;
+      }
+      const f = document.getElementById('doc-file').files[0];
+      if (!f) { toast('Please select a file to embed.'); return; }
+      if (f.size > 2 * 1024 * 1024) {
+        toast('Warning: File is over 2 MB (' + (f.size / 1048576).toFixed(1) + ' MB). Embedding large files can slow .enc saves.');
+      }
+      const r = new FileReader();
+      r.onload = (ev) => {
+        state.iceDocs.push({
+          id: 'doc_' + Date.now(),
+          title, type, expiry, mode: 'embed',
+          path: '', fileName: f.name, dataUrl: ev.target.result, sizeBytes: f.size
+        });
+        e.target.reset(); toggleDocMode(); markDirty(true); renderAll();
+        toast('Document embedded in encrypted vault.');
+      };
+      r.readAsDataURL(f);
+    }
+    function downloadIceDoc(id) {
+      const d = state.iceDocs.find(x => x.id === id);
+      if (!d || !d.dataUrl) return;
+      const a = document.createElement('a');
+      a.href = d.dataUrl;
+      a.download = d.fileName || (d.title + '.bin');
+      a.click();
+    }
+    function printIce() {
+      const ice = document.getElementById('tab-ice');
+      ice.classList.add('print-active');
+      window.print();
+      setTimeout(() => ice.classList.remove('print-active'), 500);
+    }
+
+    // --- Dashboard Date Filter ---
+    function onDashFilterChange() {
+      const v = document.getElementById('dash-filter').value;
+      document.getElementById('dash-from').style.display = v === 'custom' ? 'inline-block' : 'none';
+      document.getElementById('dash-to').style.display = v === 'custom' ? 'inline-block' : 'none';
+      renderAll();
+    }
+    function getDashRange() {
+      const v = document.getElementById('dash-filter').value;
+      if (v === '2026-27') return ['2026-04-06', '2027-04-05'];
+      if (v === '2025-26') return ['2025-04-06', '2026-04-05'];
+      if (v === 'custom') return [document.getElementById('dash-from').value, document.getElementById('dash-to').value];
+      return ['', ''];
+    }
+
+    // --- Master Render ---
+    function renderAll() {
+      applyTheme();
+      const today = todayStr();
+
+      // Health bar
+      const last = state.lastSaved ? new Date(state.lastSaved).toLocaleString('en-GB') : 'Never';
+      document.getElementById('health-stats').textContent =
+        `Last saved: ${last} · ${state.accounts.length} accounts · ${state.transactions.length} txns · ${state.iceAccounts.length + state.iceContacts.length + state.iceDocs.length} ICE items`;
+
+      // Populate account/property dropdowns
+      const accOpts = '<option value="">-- Optional --</option>' +
+        state.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.owner || 'Joint')})</option>`).join('');
+      ['tx-account', 'goal-account', 'rec-account'].forEach(id => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = accOpts;
+        el.value = prev;
+      });
+      const propSel = document.getElementById('ptx-prop');
+      propSel.innerHTML = '<option value="">-- Choose Property --</option>' +
+        state.properties.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+
+      // Dashboard KPIs
+      const [fromD, toD] = getDashRange();
+      const dashTx = state.transactions.filter(t => (!fromD || t.date >= fromD) && (!toD || t.date <= toD));
+      const income = dashTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = dashTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const cash = state.accounts.filter(a => a.type !== 'Mortgage' && a.type !== 'Credit Card').reduce((s, a) => s + a.balance, 0);
+      const debt = state.accounts.filter(a => a.type === 'Mortgage' || a.type === 'Credit Card').reduce((s, a) => s + Math.abs(a.balance), 0);
+
+      document.getElementById('kpi-income').textContent = fmt(income);
+      document.getElementById('kpi-expense').textContent = fmt(expense);
+      document.getElementById('kpi-net').textContent = fmt(income - expense);
+      document.getElementById('kpi-cash').textContent = fmt(cash);
+      document.getElementById('kpi-debt').textContent = fmt(debt);
+      document.getElementById('kpi-networth').textContent = fmt(cash - debt);
+
+      // Accounts split tables
+      const cashAccs = state.accounts.filter(a => a.type !== 'Mortgage' && a.type !== 'Credit Card');
+      const debtAccs = state.accounts.filter(a => a.type === 'Mortgage' || a.type === 'Credit Card');
+      document.getElementById('acc-cash-total').textContent = fmt(cash);
+      document.getElementById('acc-debt-total').textContent = fmt(debt);
+
+      const renderAccRow = a => `
+        <tr>
+          <td><strong>${escapeHtml(a.name)}</strong>${a.ref ? `<div class="kpi-sub">${escapeHtml(a.ref)}</div>` : ''}</td>
+          <td><span class="pill">${escapeHtml(a.owner || 'Joint')}</span></td>
+          <td>${escapeHtml(a.type)}</td>
+          <td><strong>${fmt(a.balance)}</strong></td>
+          <td>${Number(a.rate || 0).toFixed(2)}%</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="editAccount('${escapeHtml(a.id)}')">Edit</button>
+            <button class="btn btn-sm" onclick="deleteAccount('${escapeHtml(a.id)}')">Del</button>
+          </td>
+        </tr>`;
+      document.getElementById('accounts-cash-tbody').innerHTML = cashAccs.map(renderAccRow).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No cash or savings accounts yet.</td></tr>';
+      document.getElementById('accounts-debt-tbody').innerHTML = debtAccs.map(renderAccRow).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No mortgages or credit cards yet.</td></tr>';
+
+      // Savings Goals
+      document.getElementById('goals-list').innerHTML = state.goals.map(g => {
+        const pct = g.target > 0 ? Math.min(100, (g.current / g.target) * 100) : 0;
+        const rem = Math.max(0, g.target - g.current);
+        const months = Math.max(1, Math.ceil((new Date(g.targetDate) - new Date()) / (1000 * 60 * 60 * 24 * 30.44)));
+        const monthlyNeeded = rem / months;
+        const accName = (state.accounts.find(a => a.id === g.accountId) || {}).name || '';
+        return `
+          <div class="card" style="margin:0;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <strong>${escapeHtml(g.name)}</strong>
+                <div class="kpi-sub"><span class="pill">${escapeHtml(g.owner || 'Joint')}</span> · Target: ${escapeHtml(g.targetDate)}${accName ? ' · ' + escapeHtml(accName) : ''}</div>
+              </div>
+              <div style="white-space:nowrap;">
+                <button class="btn btn-sm" onclick="editGoal('${escapeHtml(g.id)}')">Edit</button>
+                <button class="btn btn-sm" onclick="deleteGoal('${escapeHtml(g.id)}')">Del</button>
+              </div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct.toFixed(1)}%"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+              <span><strong>${fmt(g.current)}</strong> of ${fmt(g.target)} (${pct.toFixed(1)}%)</span>
+              <span class="text-muted">${rem > 0 ? `Need ${fmt(monthlyNeeded)}/mo` : 'Goal reached!'}</span>
+            </div>
+            ${g.notes ? `<div class="kpi-sub" style="margin-top:6px;">${escapeHtml(g.notes)}</div>` : ''}
+          </div>`;
+      }).join('') || '<div class="card text-muted" style="grid-column:1/-1;text-align:center;">No savings goals yet. Create one above!</div>';
+
+      // Recurring rules & due items
+      const dueRules = state.recurring.filter(r => r.nextDue && r.nextDue <= today);
+      const dueBadge = document.getElementById('due-count-badge');
+      dueBadge.textContent = dueRules.length;
+      dueBadge.style.display = dueRules.length ? 'inline-flex' : 'none';
+      document.getElementById('dash-due-alert').innerHTML = dueRules.length
+        ? `<button class="btn btn-sm btn-amber" onclick="switchTab('recurring')">${dueRules.length} recurring item(s) due — Review</button>` : '';
+      document.getElementById('due-panel').style.display = dueRules.length ? 'block' : 'none';
+      document.getElementById('due-tbody').innerHTML = dueRules.map(r => `
+        <tr>
+          <td><strong>${escapeHtml(r.nextDue)}</strong></td>
+          <td>${escapeHtml(r.name)}</td>
+          <td>${escapeHtml(r.type)}</td>
+          <td class="${r.type === 'income' ? 'text-emerald' : 'text-rose'}">${fmt(r.amount)}</td>
+          <td><span class="pill">${escapeHtml(r.owner)}</span></td>
+          <td>${escapeHtml(r.bucket)}</td>
+          <td><button class="btn btn-sm btn-emerald" onclick="postDueRule('${escapeHtml(r.id)}')">Post Now</button></td>
+        </tr>`).join('');
+      document.getElementById('rec-tbody').innerHTML = state.recurring.map(r => `
+        <tr>
+          <td><strong>${escapeHtml(r.name)}</strong></td>
+          <td>${escapeHtml(r.type)}</td>
+          <td class="${r.type === 'income' ? 'text-emerald' : 'text-rose'}">${fmt(r.amount)}</td>
+          <td>${escapeHtml(r.freq)}</td>
+          <td>${escapeHtml(r.nextDue)}</td>
+          <td><span class="pill">${escapeHtml(r.owner)}</span></td>
+          <td>${escapeHtml(r.bucket)}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="editRec('${escapeHtml(r.id)}')">Edit</button>
+            <button class="btn btn-sm" onclick="deleteRec('${escapeHtml(r.id)}')">Del</button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">No recurring rules yet.</td></tr>';
+
+      // Transactions filter pills & table
+      document.getElementById('owner-pills').innerHTML = OWNERS.map(o =>
+        `<button class="tab-btn ${activeOwner === o ? 'active' : ''}" style="padding:4px 10px;font-size:0.74rem;" onclick="activeOwner='${o}';renderAll();">${o}</button>`
+      ).join('');
+      document.getElementById('bucket-pills').innerHTML = BUCKETS.map(b =>
+        `<button class="tab-btn ${activeBucket === b ? 'active' : ''}" style="padding:4px 10px;font-size:0.74rem;" onclick="activeBucket='${b}';renderAll();">${b}</button>`
+      ).join('');
+
+      const q = (document.getElementById('tx-search').value || '').toLowerCase();
+      const filteredTx = state.transactions.filter(t => {
+        if (activeOwner !== 'All' && (t.owner || 'JE') !== activeOwner) return false;
+        if (activeBucket !== 'All' && (t.bucket || 'Household') !== activeBucket) return false;
+        if (q) {
+          const acc = (state.accounts.find(a => a.id === t.accountId) || {}).name || '';
+          const hay = `${t.description} ${t.owner || ''} ${t.bucket || ''} ${acc}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      document.getElementById('tx-tbody').innerHTML = filteredTx.map(t => {
+        const acc = (state.accounts.find(a => a.id === t.accountId) || {}).name || '—';
+        const prop = (state.properties.find(p => p.id === t.propertyId) || {}).name || '';
+        const propBox = prop ? `${escapeHtml(prop)}${t.sa105Box ? ' · ' + escapeHtml(t.sa105Box) : ''}` : '—';
+        return `<tr>
+          <td style="white-space:nowrap;">${escapeHtml(t.date)}</td>
+          <td>${escapeHtml(t.description)}</td>
+          <td><span class="pill">${escapeHtml(t.owner || '—')}</span></td>
+          <td><span class="pill">${escapeHtml(t.bucket || '—')}</span></td>
+          <td>${escapeHtml(acc)}</td>
+          <td>${propBox}</td>
+          <td class="${t.type === 'income' ? 'text-emerald' : 'text-rose'}" style="white-space:nowrap;"><strong>${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</strong></td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="openEditTx('${escapeHtml(t.id)}')">Edit</button>
+            <button class="btn btn-sm" onclick="deleteTx('${escapeHtml(t.id)}')">Del</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">No matching transactions.</td></tr>';
+
+      // Rental & Tax (SA105)
+      let totRent = 0, totExp = 0, totFin = 0;
+      const propRows = state.properties.map(p => {
+        const ptx = state.transactions.filter(t => t.propertyId === p.id);
+        const r = ptx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const f = ptx.filter(t => t.type === 'expense' && t.sa105Box === 'Finance Costs (Sec 24)').reduce((s, t) => s + t.amount, 0);
+        const ex = ptx.filter(t => t.type === 'expense' && t.sa105Box !== 'Finance Costs (Sec 24)').reduce((s, t) => s + t.amount, 0);
+        totRent += r; totExp += ex; totFin += f;
+        return `<tr>
+          <td><strong>${escapeHtml(p.name)}</strong>${p.address ? `<div class="kpi-sub">${escapeHtml(p.address)}</div>` : ''}</td>
+          <td>${fmt(r)}</td>
+          <td>${fmt(ex)}</td>
+          <td>${fmt(f)}</td>
+          <td><strong>${fmt(r - ex)}</strong></td>
+          <td>${fmt(r - ex - f)}</td>
+          <td><button class="btn btn-sm" onclick="deleteProperty('${escapeHtml(p.id)}')">Del</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No rental properties added yet.</td></tr>';
+      document.getElementById('tax-rent').textContent = fmt(totRent);
+      document.getElementById('tax-exp').textContent = fmt(totExp);
+      document.getElementById('tax-fin').textContent = fmt(totFin);
+      document.getElementById('tax-profit').textContent = fmt(totRent - totExp);
+      document.getElementById('prop-tbody').innerHTML = propRows;
+
+      // ICE Vault
+      const redact = document.getElementById('ice-redact').checked;
+      document.getElementById('ice-tbody').innerHTML = state.iceAccounts.map(i => `
+        <tr>
+          <td><strong>${escapeHtml(i.accountName)}</strong></td>
+          <td>${escapeHtml(i.bank)}</td>
+          <td>${escapeHtml(i.sortCode || '—')}</td>
+          <td>${redact ? maskValue(i.accountNumber, 3) : escapeHtml(i.accountNumber || '—')}</td>
+          <td>${redact ? maskValue(i.cardNumber, 4) : escapeHtml(i.cardNumber || '—')}</td>
+          <td>${escapeHtml(i.notes || '—')}</td>
+          <td class="no-print"><button class="btn btn-sm" onclick="state.iceAccounts=state.iceAccounts.filter(x=>x.id!=='${escapeHtml(i.id)}');markDirty(true);renderAll();">Del</button></td>
+        </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No ICE account details saved yet.</td></tr>';
+
+      document.getElementById('ice-contacts-tbody').innerHTML = state.iceContacts.map(c => `
+        <tr>
+          <td><span class="pill">${escapeHtml(c.role)}</span></td>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td>${escapeHtml(c.phone || '—')}</td>
+          <td>${escapeHtml(c.ref || '—')}</td>
+          <td>${escapeHtml(c.notes || '—')}</td>
+          <td class="no-print"><button class="btn btn-sm" onclick="state.iceContacts=state.iceContacts.filter(x=>x.id!=='${escapeHtml(c.id)}');markDirty(true);renderAll();">Del</button></td>
+        </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No emergency contacts saved yet.</td></tr>';
+
+      let totalBytes = 0;
+      document.getElementById('ice-docs-tbody').innerHTML = state.iceDocs.map(d => {
+        totalBytes += (d.sizeBytes || 0);
+        const info = d.mode === 'embed'
+          ? `<button class="btn btn-sm" onclick="downloadIceDoc('${escapeHtml(d.id)}')">Download ${escapeHtml(d.fileName)}</button>`
+          : `<span class="text-muted">${escapeHtml(d.path || 'Metadata only')}</span>`;
+        const sizeLabel = d.mode === 'embed' ? ((d.sizeBytes || 0) / 1024).toFixed(0) + ' KB' : '—';
+        return `<tr>
+          <td><strong>${escapeHtml(d.title)}</strong></td>
+          <td><span class="pill">${escapeHtml(d.type)}</span></td>
+          <td>${escapeHtml(d.expiry || '—')}</td>
+          <td>${info}</td>
+          <td>${sizeLabel}</td>
+          <td class="no-print"><button class="btn btn-sm" onclick="state.iceDocs=state.iceDocs.filter(x=>x.id!=='${escapeHtml(d.id)}');markDirty(true);renderAll();">Del</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No ICE documents added yet.</td></tr>';
+      document.getElementById('ice-attach-size').textContent = 'Attachments: ' + (totalBytes / 1024).toFixed(0) + ' KB';
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayStr();
       document.getElementById('tx-date').value = today;
       document.getElementById('ptx-date').value = today;
+      document.getElementById('rec-next').value = today;
+      calcComparator();
       renderAll();
     });
   </script>
