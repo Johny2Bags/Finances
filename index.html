@@ -526,13 +526,13 @@
     }
     let state = getBlankState();
 
-    function escapeHtml(s) {
+function escapeHtml(s) {
       return String(s == null ? '' : s)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
     function fmt(n) { return '£' + Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
     function maskValue(v, vis=4) { const s = String(v || ''); return !s ? '—' : s.length <= vis ? '••••' : '•'.repeat(Math.max(4, s.length - vis)) + s.slice(-vis); }
