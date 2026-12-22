@@ -526,13 +526,13 @@
     }
     let state = getBlankState();
 
-function escapeHtml(s) {
+    function escapeHtml(s) {
       return String(s == null ? '' : s)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
     }
     function fmt(n) { return '£' + Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
     function maskValue(v, vis=4) { const s = String(v || ''); return !s ? '—' : s.length <= vis ? '••••' : '•'.repeat(Math.max(4, s.length - vis)) + s.slice(-vis); }
@@ -582,10 +582,191 @@ function escapeHtml(s) {
       const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
       const key = await deriveKey(pass, salt, PBKDF2_ITERS);
       const cipher = await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AAD4}, key, new TextEncoder().encode(JSON.stringify(state)));
-      const out = new Uint8Array(29 + cipher.byteLength);
+      const out = new Uint8Array(33 + cipher.byteLength);
       out.set(MAGIC4,0); out[4]=4; out.set(salt,5); out.set(iv,21); out.set(new Uint8Array(cipher),33);
       return new Blob([out], {type:'application/octet-stream'});
     }
     async function decryptState(buf, pass) {
       const b = new Uint8Array(buf); if (b.length < 34) throw new Error('CORRUPT');
-      const eq = m => b[0]===m
+      const eq = m => b[0]===m[0] && b[1]===m[1] && b[2]===m[2] && b[3]===m[3];
+      const isM4 = eq(MAGIC4), isM3 = eq(MAGIC3), isM2 = eq(MAGIC2);
+      const salt = (isM4||isM3||isM2) ? b.slice(5,21) : b.slice(0,16);
+      const iv = (isM4||isM3||isM2) ? b.slice(21,33) : b.slice(16,28);
+      const data = (isM4||isM3||isM2) ? b.slice(33) : b.slice(28);
+      const key = await deriveKey(pass, salt, (isM4||isM3||isM2) ? PBKDF2_ITERS : 100000);
+      const plain = await crypto.subtle.decrypt(isM4 ? {name:'AES-GCM',iv,additionalData:AAD4} : {name:'AES-GCM',iv}, key, data);
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+    function testIntegrity() {
+      const req = ['accounts','properties','transactions','workExpenses','allowances','goals','recurring','iceAccounts','iceContacts','iceDocs'];
+      const miss = req.filter(k => !Array.isArray(state[k]));
+      if (miss.length) { toast('Integrity warning: missing ' + miss.join(', ')); return; }
+      toast(`Integrity OK · All 10 arrays valid (${(JSON.stringify(state).length/1024).toFixed(1)} KB uncompressed).`);
+    }
+    function triggerDownload(blob, filename) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); }
+    function openCryptoModal(mode, saveAsNew=false) {
+      cryptoMode = mode; cryptoSaveAsNew = saveAsNew;
+      document.getElementById('crypto-pass').value = ''; document.getElementById('crypto-pass-confirm').value = '';
+      document.getElementById('crypto-title').textContent = mode === 'encrypt' ? (saveAsNew ? 'Save As New .enc' : 'Save Encrypted Backup (.enc)') : 'Unlock Backup (.enc)';
+      document.getElementById('crypto-subtitle').textContent = mode === 'encrypt' ? 'FVT4 · PBKDF2-SHA256 (150k) · AES-256-GCM + AAD' : 'Enter your passphrase to unlock.';
+      document.getElementById('crypto-confirm-wrap').style.display = mode === 'encrypt' ? 'block' : 'none';
+      document.getElementById('crypto-slot-wrap').style.display = mode === 'encrypt' ? 'block' : 'none';
+      if (mode === 'encrypt' && state.lastBackupSlot) document.getElementById('crypto-slot').value = state.lastBackupSlot === 'USB-A' ? 'USB-B' : 'USB-A';
+      document.getElementById('crypto-submit-btn').textContent = mode === 'encrypt' ? 'Encrypt & Save' : 'Unlock Vault';
+      document.getElementById('crypto-modal').classList.add('open');
+    }
+    function saveEnc(asNew) { openCryptoModal('encrypt', asNew); }
+    async function triggerLoadEnc() {
+      if (window.showOpenFilePicker) {
+        try { const [h] = await window.showOpenFilePicker({types:[{description:'Encrypted Vault',accept:{'application/octet-stream':['.enc','.bin']}}]}); encHandle = h; const f = await h.getFile(); pendingEncBuffer = await f.arrayBuffer(); document.getElementById('linked-note').textContent = 'Linked file: ' + f.name; openCryptoModal('decrypt'); return; }
+        catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      document.getElementById('enc-file-input').click();
+    }
+    function onEncFileInput(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { pendingEncBuffer = ev.target.result; document.getElementById('linked-note').textContent = 'Loaded file: ' + f.name; openCryptoModal('decrypt'); }; r.readAsArrayBuffer(f); e.target.value = ''; }
+    async function handleCryptoSubmit(e) {
+      e.preventDefault(); const pass = document.getElementById('crypto-pass').value;
+      if (cryptoMode === 'encrypt') {
+        if (pass !== document.getElementById('crypto-pass-confirm').value) { toast('Passphrases do not match.'); return; }
+        const slot = document.getElementById('crypto-slot').value, blob = await encryptState(pass, slot), name = `finance-vault-${todayStr()}-${slot}.enc`;
+        if (!cryptoSaveAsNew && encHandle && encHandle.createWritable) { try { const w = await encHandle.createWritable(); await w.write(blob); await w.close(); markDirty(false); closeModal('crypto-modal'); renderAll(); toast(`Saved to ${encHandle.name} (${slot})`); return; } catch (_) { encHandle = null; } }
+        triggerDownload(blob, name); markDirty(false); closeModal('crypto-modal'); renderAll(); toast('Downloaded: ' + name);
+      } else {
+        try {
+          const loaded = await decryptState(pendingEncBuffer, pass); pendingEncBuffer = null;
+          state = Object.assign(getBlankState(), loaded || {}); isUnlocked = true; markDirty(false); closeModal('crypto-modal');
+          document.getElementById('lock-screen').style.display = 'none'; document.getElementById('ice-handover').value = state.iceHandover || '';
+          resetIdleTimer(); renderAll(); toast('Vault unlocked.');
+        } catch (err) { toast(err && err.message === 'CORRUPT' ? 'File appears truncated or corrupted.' : 'Wrong passphrase (or invalid FVT file).'); }
+      }
+    }
+
+    function exportUnencryptedJson() { triggerDownload(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}), 'finance-vault-UNENCRYPTED-'+todayStr()+'.json'); toast('Exported UNENCRYPTED JSON.'); }
+    function exportTransactionsCsv() {
+      const h = ['Date','Description','Type','Amount','Owner','Category','Account','Cleared','CapitalOverpayment'];
+      const rows = state.transactions.map(t => [t.date,t.description,t.type,t.amount,t.owner||'',t.bucket||'',(state.accounts.find(a=>a.id===t.accountId)||{}).name||'',t.cleared?'Yes':'No',t.isCapital?'Yes':'No'].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+      triggerDownload(new Blob([h.join(',')+'\n'+rows.join('\n')],{type:'text/csv'}), 'ledger-UNENCRYPTED-'+todayStr()+'.csv'); toast('Exported ledger CSV.');
+    }
+    function exportWorkExpCsv() {
+      const h = ['Date','Person','Route','Category','Description','ReceiptRef','Amount','Status'];
+      const rows = state.workExpenses.map(w => [w.date,w.owner,w.route||'PAYE / P87',w.category,w.description,w.receipt,w.amount,w.status].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(','));
+      triggerDownload(new Blob([h.join(',')+'\n'+rows.join('\n')],{type:'text/csv'}), 'work-expenses-'+todayStr()+'.csv'); toast('Exported Work Expenses CSV.');
+    }
+
+    function toggleMortgageTypeField() { document.getElementById('acc-mtype-wrap').style.display = document.getElementById('acc-type').value === 'Mortgage' ? 'block' : 'none'; }
+    function saveAccount(e) {
+      e.preventDefault(); const editId = document.getElementById('acc-edit-id').value, type = document.getElementById('acc-type').value;
+      const obj = { id:editId||'acc_'+Date.now(), name:document.getElementById('acc-name').value.trim(), type, mortgageType:type==='Mortgage'?document.getElementById('acc-mtype').value:'', owner:document.getElementById('acc-owner').value, balance:parseFloat(document.getElementById('acc-balance').value)||0, rate:parseFloat(document.getElementById('acc-rate').value)||0, fixEnd:document.getElementById('acc-fixend').value, ercNote:document.getElementById('acc-erc').value.trim(), ref:document.getElementById('acc-ref').value.trim() };
+      if (editId) { const i = state.accounts.findIndex(x=>x.id===editId); if (i>=0) state.accounts[i]=obj; toast('Account updated.'); } else { state.accounts.push(obj); toast('Account added.'); }
+      resetAccountForm(); markDirty(true); renderAll();
+    }
+    function editAccount(id) { const a = state.accounts.find(x=>x.id===id); if (!a) return; document.getElementById('acc-edit-id').value=a.id; document.getElementById('acc-name').value=a.name; document.getElementById('acc-type').value=a.type; document.getElementById('acc-mtype').value=a.mortgageType||'repayment'; toggleMortgageTypeField(); document.getElementById('acc-owner').value=a.owner||'Joint'; document.getElementById('acc-balance').value=a.balance; document.getElementById('acc-rate').value=a.rate||0; document.getElementById('acc-fixend').value=a.fixEnd||''; document.getElementById('acc-erc').value=a.ercNote||''; document.getElementById('acc-ref').value=a.ref||''; document.getElementById('acc-form-title').textContent='Edit Account'; document.getElementById('acc-submit-btn').textContent='Update'; document.getElementById('acc-cancel-btn').style.display='inline-block'; }
+    function resetAccountForm() { document.getElementById('acc-edit-id').value=''; document.getElementById('acc-name').value=''; document.getElementById('acc-type').value='Debit Account'; document.getElementById('acc-mtype').value='repayment'; toggleMortgageTypeField(); document.getElementById('acc-balance').value='0'; document.getElementById('acc-rate').value='0'; document.getElementById('acc-fixend').value=''; document.getElementById('acc-erc').value=''; document.getElementById('acc-ref').value=''; document.getElementById('acc-form-title').textContent='Add Account / Mortgage / Savings'; document.getElementById('acc-submit-btn').textContent='Add'; document.getElementById('acc-cancel-btn').style.display='none'; }
+    function deleteAccount(id) { const old = state.accounts.find(x=>x.id===id); if (!old) return; state.accounts = state.accounts.filter(x=>x.id!==id); pushUndo(old.name, () => state.accounts.push(old)); markDirty(true); renderAll(); }
+
+    function toggleTxCapitalMode() { const toAcc = state.accounts.find(a=>a.id===document.getElementById('tx-to-account').value); const show = !!(toAcc && toAcc.type==='Mortgage' && toAcc.mortgageType==='interest-only'); document.getElementById('tx-capital-wrap').style.display = show ? 'inline-flex' : 'none'; if (!show) document.getElementById('tx-capital').checked = false; }
+    function toggleTxTransferMode() { const isTr = document.getElementById('tx-type').value==='transfer'; document.getElementById('tx-to-acc-wrap').style.display = isTr ? 'block' : 'none'; document.getElementById('tx-acc-label').textContent = isTr ? 'From Account' : 'Account'; if (isTr) { document.getElementById('tx-bucket').value='Internal Transfer'; toggleTxCapitalMode(); } else { document.getElementById('tx-capital-wrap').style.display='none'; document.getElementById('tx-capital').checked=false; } }
+    function toggleEditTxCapitalMode() { const toAcc = state.accounts.find(a=>a.id===document.getElementById('etx-to-account').value); const show = !!(toAcc && toAcc.type==='Mortgage' && toAcc.mortgageType==='interest-only'); document.getElementById('etx-capital-wrap').style.display = show ? 'inline-flex' : 'none'; if (!show) document.getElementById('etx-capital').checked = false; }
+    function toggleEditTxTransferMode() { const isTr = document.getElementById('etx-type').value==='transfer'; document.getElementById('etx-to-acc-wrap').style.display = isTr ? 'block' : 'none'; if (isTr) toggleEditTxCapitalMode(); else { document.getElementById('etx-capital-wrap').style.display='none'; document.getElementById('etx-capital').checked=false; } }
+    function adjustAccountBalance(accId, type, amount) { const acc = state.accounts.find(a=>a.id===accId); if (!acc) return; const isDebt = acc.type==='Mortgage' || acc.type==='Credit Card'; acc.balance += isDebt ? (type==='income'?-amount:amount) : (type==='income'?amount:-amount); }
+    function applyTxEffect(tx, reverse=false) {
+      if (!tx || tx.adjustedBal===false) return; const mult = reverse ? -1 : 1;
+      if (tx.type==='transfer') { const toAcc = state.accounts.find(a=>a.id===tx.toAccountId); if (tx.accountId) adjustAccountBalance(tx.accountId,'expense',tx.amount*mult); if (toAcc && toAcc.type==='Mortgage' && toAcc.mortgageType==='interest-only' && !tx.isCapital) return; if (tx.toAccountId) adjustAccountBalance(tx.toAccountId,'income',tx.amount*mult); }
+      else if (tx.accountId) adjustAccountBalance(tx.accountId,tx.type,tx.amount*mult);
+    }
+    function addTransaction(e) {
+      e.preventDefault(); const type = document.getElementById('tx-type').value, amount = parseFloat(document.getElementById('tx-amount').value)||0, fromAcc = document.getElementById('tx-account').value, toAcc = document.getElementById('tx-to-account').value, doAdj = document.getElementById('tx-adjust-bal').checked;
+      const tx = { id:'tx_'+Date.now(), date:document.getElementById('tx-date').value, description:document.getElementById('tx-desc').value.trim(), type, amount, owner:document.getElementById('tx-owner').value, bucket:document.getElementById('tx-bucket').value, accountId:fromAcc, toAccountId:type==='transfer'?toAcc:'', isCapital:type==='transfer'?document.getElementById('tx-capital').checked:false, cleared:document.getElementById('tx-cleared').checked, adjustedBal:doAdj, propertyId:'', sa105Box:'' };
+      state.transactions.unshift(tx); if (doAdj) applyTxEffect(tx,false); e.target.reset(); document.getElementById('tx-date').value = todayStr(); document.getElementById('tx-adjust-bal').checked = true; toggleTxTransferMode(); markDirty(true); renderAll(); toast('Transaction added.');
+    }
+    function toggleCleared(id) { const t = state.transactions.find(x=>x.id===id); if (!t) return; t.cleared = !t.cleared; markDirty(true); renderAll(); }
+    function openEditTx(id) {
+      const t = state.transactions.find(x=>x.id===id); if (!t) return;
+      document.getElementById('etx-id').value=t.id; document.getElementById('etx-date').value=t.date; document.getElementById('etx-type').value=t.type; document.getElementById('etx-desc').value=t.description; document.getElementById('etx-amount').value=t.amount; document.getElementById('etx-owner').value=t.owner||'JE'; document.getElementById('etx-bucket').value=t.bucket||'Household'; document.getElementById('etx-cleared').checked=!!t.cleared;
+      const opts = '<option value="">-- Optional --</option>' + state.accounts.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
+      document.getElementById('etx-account').innerHTML=opts; document.getElementById('etx-account').value=t.accountId||''; document.getElementById('etx-to-account').innerHTML=opts; document.getElementById('etx-to-account').value=t.toAccountId||''; document.getElementById('etx-to-acc-wrap').style.display=t.type==='transfer'?'block':'none'; document.getElementById('etx-capital').checked=!!t.isCapital; toggleEditTxTransferMode(); document.getElementById('edit-tx-modal').classList.add('open');
+    }
+    function saveEditedTransaction(e) {
+      e.preventDefault(); const t = state.transactions.find(x=>x.id===document.getElementById('etx-id').value); if (!t) return; applyTxEffect(t,true);
+      t.date=document.getElementById('etx-date').value; t.type=document.getElementById('etx-type').value; t.description=document.getElementById('etx-desc').value.trim(); t.amount=parseFloat(document.getElementById('etx-amount').value)||0; t.owner=document.getElementById('etx-owner').value; t.bucket=document.getElementById('etx-bucket').value; t.accountId=document.getElementById('etx-account').value; t.toAccountId=t.type==='transfer'?document.getElementById('etx-to-account').value:''; t.isCapital=t.type==='transfer'?document.getElementById('etx-capital').checked:false; t.cleared=document.getElementById('etx-cleared').checked;
+      applyTxEffect(t,false); closeModal('edit-tx-modal'); markDirty(true); renderAll(); toast('Transaction updated & balance reconciled.');
+    }
+    function deleteTx(id) { const old = state.transactions.find(x=>x.id===id); if (!old) return; applyTxEffect(old,true); state.transactions = state.transactions.filter(x=>x.id!==id); pushUndo(old.description, () => { state.transactions.unshift(old); applyTxEffect(old,false); }); markDirty(true); renderAll(); toast('Transaction deleted & balance reversed.'); }
+
+    function parseCsvLine(line) { const out=[]; let cur='', inQ=false; for (let i=0;i<line.length;i++) { const ch=line[i]; if (ch==='"') { if (inQ && line[i+1]==='"') { cur+='"'; i++; } else inQ=!inQ; } else if (ch===',' && !inQ) { out.push(cur.trim()); cur=''; } else cur+=ch; } out.push(cur.trim()); return out; }
+    function onCsvFileInput(e) {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = ev => {
+        const lines = String(ev.target.result||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean); if (lines.length<2) { toast('CSV needs header + data rows.'); return; }
+        csvParsedRows = lines.map(parseCsvLine); const opts = csvParsedRows[0].map((h,i)=>`<option value="${i}">${escapeHtml(h||'Col '+(i+1))}</option>`).join('');
+        ['map-date','map-desc','map-amount','map-debit','map-credit'].forEach(id=>document.getElementById(id).innerHTML=opts); document.getElementById('map-ref').innerHTML='<option value="-1">-- None --</option>'+opts;
+        csvParsedRows[0].forEach((h,i)=>{ const lh=h.toLowerCase(); if (lh.includes('date')) document.getElementById('map-date').value=i; if (lh.includes('desc')||lh.includes('name')) document.getElementById('map-desc').value=i; if (lh.includes('amount')||lh.includes('value')) document.getElementById('map-amount').value=i; if (lh.includes('debit')||lh.includes('out')) document.getElementById('map-debit').value=i; if (lh.includes('credit')||lh.includes('in')) document.getElementById('map-credit').value=i; if (lh.includes('ref')||lh.includes('id')) document.getElementById('map-ref').value=i; });
+        document.getElementById('map-account').innerHTML='<option value="">-- Optional --</option>'+state.accounts.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
+        updateCsvPreview(); document.getElementById('csv-modal').classList.add('open');
+      };
+      r.readAsText(f); e.target.value='';
+    }
+    function toggleCsvAmountMode() { const m=document.getElementById('map-mode').value; document.getElementById('map-single-wrap').style.display=m==='single'?'block':'none'; document.getElementById('map-debit-wrap').style.display=m==='split'?'block':'none'; document.getElementById('map-credit-wrap').style.display=m==='split'?'block':'none'; }
+    function normalizeDateStrict(raw, uk) { const s=String(raw||'').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/); if (m) { const p1=m[1].padStart(2,'0'), p2=m[2].padStart(2,'0'), y=m[3].length===2?'20'+m[3]:m[3], iso=uk?`${y}-${p2}-${p1}`:`${y}-${p1}-${p2}`; return isNaN(new Date(iso+'T12:00:00').getTime())?null:iso; } return null; }
+    function updateCsvPreview() { if (!csvParsedRows.length) return; const di=+document.getElementById('map-date').value, uk=document.getElementById('map-uk-date').checked; let bad=0; for (let i=1;i<csvParsedRows.length;i++) if (!normalizeDateStrict(csvParsedRows[i][di],uk)) bad++; const warn=document.getElementById('csv-warn-box'); warn.style.display=bad?'block':'none'; if (bad) warn.innerHTML=`<strong>Warning:</strong> ${bad} row(s) have unparseable dates and will be skipped.`; document.getElementById('csv-preview-table').innerHTML=csvParsedRows.slice(0,6).map((row,ri)=>'<tr>'+row.map(c=>ri===0?`<th>${escapeHtml(c)}</th>`:`<td>${escapeHtml(c)}</td>`).join('')+'</tr>').join(''); }
+    function executeCsvImport() {
+      const di=+document.getElementById('map-date').value, dsc=+document.getElementById('map-desc').value, ri=+document.getElementById('map-ref').value, mode=document.getElementById('map-mode').value, ai=+document.getElementById('map-amount').value, dbi=+document.getElementById('map-debit').value, cri=+document.getElementById('map-credit').value, owner=document.getElementById('map-owner').value, bucket=document.getElementById('map-bucket').value, accountId=document.getElementById('map-account').value, uk=document.getElementById('map-uk-date').checked, allowDups=document.getElementById('map-allow-dups').checked;
+      const seen=new Set(state.transactions.map(t=>`${t.date}|${Number(t.amount).toFixed(2)}|${t.description.trim().toLowerCase()}|${t.bankRef||''}`));
+      let added=0, skipped=0, badDateCount=0;
+      for (let i=1;i<csvParsedRows.length;i++) {
+        const row=csvParsedRows[i], date=normalizeDateStrict(row[di],uk); if (!date) { badDateCount++; continue; }
+        const desc=(row[dsc]||'CSV Import').trim(), bankRef=ri>=0?(row[ri]||'').trim():''; let amount=0, type='expense';
+        if (mode==='single') { const v=parseFloat(String(row[ai]||'').replace(/[£,()]/g,'')); if (isNaN(v)||v===0) continue; type=(String(row[ai]||'').includes('-')||String(row[ai]||'').includes('('))?'expense':'income'; amount=Math.abs(v); }
+        else { const deb=parseFloat(String(row[dbi]||'').replace(/[£,]/g,''))||0, cred=parseFloat(String(row[cri]||'').replace(/[£,]/g,''))||0; if (cred>0){type='income';amount=cred;} else if (deb!==0){type='expense';amount=Math.abs(deb);} else continue; }
+        const h=`${date}|${amount.toFixed(2)}|${desc.toLowerCase()}|${bankRef}`; if (!allowDups && seen.has(h)) { skipped++; continue; } seen.add(h);
+        state.transactions.unshift({id:'csv_'+Date.now()+'_'+i,date,description:desc,type,amount,owner,bucket,accountId,cleared:true,adjustedBal:false,isCapital:false,bankRef,propertyId:'',sa105Box:''}); added++;
+      }
+      closeModal('csv-modal'); if (added) markDirty(true); renderAll(); toast(`Imported ${added} row(s), skipped ${skipped} duplicate(s), ${badDateCount} bad date(s).`);
+    }
+
+    function toggleCmpManual() { const man=document.getElementById('cmp-manual-override').checked; document.getElementById('cmp-man-mrate-wrap').style.display=man?'block':'none'; document.getElementById('cmp-man-srate-wrap').style.display=man?'block':'none'; document.getElementById('cmp-man-psa-wrap').style.display=man?'block':'none'; calcComparator(); }
+    function calcComparator() {
+      const incDebit=document.getElementById('cmp-include-debit').checked, taxRate=parseFloat(document.getElementById('cmp-tax').value)||0, manual=document.getElementById('cmp-manual-override').checked;
+      const saveAccs=state.accounts.filter(a=>a.type==='Savings Account'||a.type==='ISA'||(incDebit&&a.type==='Debit Account')), mortAccs=state.accounts.filter(a=>a.type==='Mortgage');
+      const psaMap={}; state.allowances.forEach(al=>{ psaMap[al.owner]=Math.max(0,(al.psaLimit||0)-(al.psaUsed||0)); });
+      const fallbackPsa=taxRate>=0.45?0:taxRate>=0.4?500:1000;
+      let totMortBal=0, totMortYrCost=0, highestMort=null;
+      mortAccs.forEach(m=>{ const bal=Math.abs(m.balance||0), yrCost=bal*((m.rate||0)/100); totMortBal+=bal; totMortYrCost+=yrCost; if (!highestMort||m.rate>highestMort.rate) highestMort=m; });
+      const wMortRate=totMortBal>0?(totMortYrCost/totMortBal)*100:0;
+      let totSaveBal=0, totSaveYrNet=0; const psaLeft=Object.assign({},psaMap);
+      const saveRows=saveAccs.map(s=>{
+        const bal=Math.max(0,s.balance||0), yrGross=bal*((s.rate||0)/100); let yrTax=0, taxNote='Tax-Free (ISA)';
+        if (s.type!=='ISA'&&taxRate>0) { const k=s.owner||'Joint'; if (psaLeft[k]===undefined) psaLeft[k]=fallbackPsa; const cov=Math.min(yrGross,psaLeft[k]); psaLeft[k]-=cov; const tax=Math.max(0,yrGross-cov); yrTax=tax*taxRate; taxNote=tax>0?`Taxed ${(taxRate*100).toFixed(0)}% above PSA`:'Within PSA (0%)'; }
+        else if (s.type!=='ISA') taxNote='0% Tax Band';
+        const yrNet=yrGross-yrTax, netPct=bal>0?(yrNet/bal)*100:0; totSaveBal+=bal; totSaveYrNet+=yrNet; return {acc:s,bal,yrNet,netPct,taxNote};
+      });
+      const wSaveNetRate=totSaveBal>0?(totSaveYrNet/totSaveBal)*100:0, spread=wSaveNetRate-wMortRate;
+      document.getElementById('cmp-live-save-bal').textContent=fmt(totSaveBal); document.getElementById('cmp-live-save-sub').textContent=`${saveAccs.length} account(s)`; document.getElementById('cmp-live-save-yield').textContent=wSaveNetRate.toFixed(2)+'%'; document.getElementById('cmp-live-save-int').textContent=`${fmt(totSaveYrNet)}/yr net interest`;
+      document.getElementById('cmp-live-mort-bal').textContent=fmt(totMortBal); document.getElementById('cmp-live-mort-sub').textContent=`${mortAccs.length} mortgage(s)`; document.getElementById('cmp-live-mort-rate').textContent=wMortRate.toFixed(2)+'%'; document.getElementById('cmp-live-mort-int').textContent=`${fmt(totMortYrCost)}/yr interest cost`;
+      const spEl=document.getElementById('cmp-live-spread'); spEl.textContent=(spread>=0?'+':'')+spread.toFixed(2)+'%'; spEl.className='kpi-value '+(spread>=0?'text-emerald':'text-rose'); document.getElementById('cmp-live-spread-sub').textContent=spread>=0?'Savings beating mortgages':'Mortgages costing more';
+      const pb=document.getElementById('cmp-portfolio-banner');
+      if (!mortAccs.length&&!saveAccs.length) { pb.className='callout'; pb.innerHTML='Add your Mortgages, Savings, and ISA accounts in <strong>Accounts & Mortgages</strong> to see your live comparison.'; }
+      else { const lowestSave=saveRows.filter(x=>x.bal>0).sort((a,b)=>a.netPct-b.netPct)[0]; if (lowestSave&&highestMort&&lowestSave.netPct<highestMort.rate) { pb.className='callout callout-amber'; pb.innerHTML=`<strong>Best Immediate Move:</strong> <strong>${escapeHtml(lowestSave.acc.name)}</strong> earns <strong>${lowestSave.netPct.toFixed(2)}% net</strong>, while <strong>${escapeHtml(highestMort.name)}</strong> costs <strong>${Number(highestMort.rate).toFixed(2)}%</strong>.`; } else { pb.className='callout callout-emerald'; pb.innerHTML=`<strong>Savings Holding Well:</strong> Weighted after-tax savings yield (<strong>${wSaveNetRate.toFixed(2)}%</strong>) is keeping pace with or beating your weighted mortgage rate (<strong>${wMortRate.toFixed(2)}%</strong>).`; } }
+      const refMortRate=highestMort?highestMort.rate:wMortRate;
+      document.getElementById('cmp-save-tbody').innerHTML=saveRows.sort((a,b)=>a.netPct-b.netPct).map(row=>{ const diff=row.netPct-refMortRate; const badge=!mortAccs.length?`<span class="badge badge-muted">${row.taxNote}</span>`:diff>=0?`<span class="badge badge-emerald">Beats top mortgage (+${diff.toFixed(2)}%)</span>`:`<span class="badge badge-rose">Trails top mortgage (${diff.toFixed(2)}%)</span>`; return `<tr><td><strong>${escapeHtml(row.acc.name)}</strong><div class="kpi-sub">${escapeHtml(row.taxNote)}</div></td><td><span class="pill">${escapeHtml(row.acc.owner||'Joint')}</span> ${escapeHtml(row.acc.type)}</td><td><strong>${fmt(row.bal)}</strong></td><td>${Number(row.acc.rate||0).toFixed(2)}% / <strong>${row.netPct.toFixed(2)}%</strong></td><td class="text-emerald">${fmt(row.yrNet)}</td><td>${badge}</td></tr>`; }).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);">No savings or ISA accounts in vault yet.</td></tr>';
+      document.getElementById('cmp-mort-tbody').innerHTML=mortAccs.sort((a,b)=>(b.rate||0)-(a.rate||0)).map((m,idx)=>{ const bal=Math.abs(m.balance||0), yrCost=bal*((m.rate||0)/100), fixWarn=m.fixEnd&&daysUntil(m.fixEnd)<=180?' <span class="badge badge-rose">Fix Soon</span>':'', mBadge=` <span class="badge ${m.mortgageType==='interest-only'?'badge-amber':'badge-emerald'}">${m.mortgageType==='interest-only'?'Interest-Only':'Repayment'}</span>`; return `<tr><td><strong>${escapeHtml(m.name)}</strong>${mBadge}${m.ercNote?`<div class="kpi-sub">ERC: ${escapeHtml(m.ercNote)}</div>`:''}</td><td><span class="pill">${escapeHtml(m.owner||'Joint')}</span>${m.fixEnd?`<div class="kpi-sub">Ends: ${escapeHtml(m.fixEnd)}${fixWarn}</div>`:''}</td><td><strong>${fmt(bal)}</strong></td><td><strong>${Number(m.rate||0).toFixed(2)}%</strong></td><td class="text-rose">${fmt(yrCost)}</td><td>${idx===0?'<span class="badge badge-amber">#1 Overpay Target</span>':`<span class="badge badge-muted">Rank #${idx+1}</span>`}</td></tr>`; }).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);">No mortgages in vault yet.</td></tr>';
+      const mode=document.getElementById('cmp-mode').value, surplus=Math.max(0,parseFloat(document.getElementById('cmp-surplus').value)||0), years=Math.max(1,Math.min(30,parseInt(document.getElementById('cmp-years').value,10)||5)), ercPct=(parseFloat(document.getElementById('cmp-erc').value)||0)/100, mRate=manual?(parseFloat(document.getElementById('cmp-mrate').value)||0)/100:wMortRate/100, sNetRate=manual?((parseFloat(document.getElementById('cmp-srate').value)||0)/100)*(1-taxRate):wSaveNetRate/100, ercCost=mode==='lump'?surplus*ercPct:(surplus*12)*ercPct;
+      let saveGain=0, mortGain=0;
+      if (mode==='lump') { saveGain=surplus*(Math.pow(1+sNetRate,years)-1); mortGain=surplus*(Math.pow(1+mRate,years)-1)-ercCost; }
+      else { const ms=sNetRate/12, mm=mRate/12; let sBal=0,mSim=0,contrib=0; for (let i=0;i<years*12;i++){contrib+=surplus;sBal=(sBal+surplus)*(1+ms);mSim=(mSim+surplus)*(1+mm);} saveGain=sBal-contrib; mortGain=(mSim-contrib)-ercCost; }
+      const diff=saveGain-mortGain; document.getElementById('cmp-save-gain').textContent=fmt(saveGain); document.getElementById('cmp-mort-gain').textContent=fmt(mortGain); document.getElementById('cmp-diff').textContent=fmt(Math.abs(diff)); document.getElementById('cmp-diff-sub').textContent=diff>=0?'Favour Savings / ISA':'Favour Mortgage';
+      const el=document.getElementById('cmp-verdict'); el.className='callout '+(diff>=0?'callout-emerald':'callout-amber'); el.innerHTML=diff>=0?`<strong>Savings / ISA wins by ${fmt(diff)}</strong> over ${years} yr(s).`:`<strong>Mortgage overpayment wins by ${fmt(Math.abs(diff))}</strong> over ${years} yr(s).`;
+    }
+
+    function saveAllowance(e) { e.preventDefault(); const owner=document.getElementById('alw-owner').value, obj={owner,isaLimit:parseFloat(document.getElementById('alw-isa-limit').value)||20000,isaUsed:parseFloat(document.getElementById('alw-isa-used').value)||0,psaLimit:parseFloat(document.getElementById('alw-psa-limit').value)||0,psaUsed:parseFloat(document.getElementById('alw-psa-used').value)||0}; const i=state.allowances.findIndex(x=>x.owner===owner); if(i>=0)state.allowances[i]=obj;else state.allowances.push(obj); markDirty(true); renderAll(); toast(`Updated allowance tracker for ${owner}.`); }
+    function saveGoal(e) { e.preventDefault(); const id=document.getElementById('goal-edit-id').value, obj={id:id||'goal_'+Date.now(),name:document.getElementById('goal-name').value.trim(),target:parseFloat(document.getElementById('goal-target').value)||0,current:parseFloat(document.getElementById('goal-current').value)||0,targetDate:document.getElementById('goal-date').value,owner:document.getElementById('goal-owner').value,accountId:document.getElementById('goal-account').value,notes:document.getElementById('goal-notes').value.trim()}; if(id){const i=state.goals.findIndex(x=>x.id===id);if(i>=0)state.goals[i]=obj;}else state.goals.push(obj); resetGoalForm(); markDirty(true); renderAll(); toast('Goal saved.'); }
+    function editGoal(id) { const g=state.goals.find(x=>x.id===id); if(!g)return; document.getElementById('goal-edit-id').value=g.id; document.getElementById('goal-name').value=g.name; document.getElementById('goal-target').value=g.target; document.getElementById('goal-current').value=g.current; document.getElementById('goal-date').value=g.targetDate; document.getElementById('goal-owner').value=g.owner||'Joint'; document.getElementById('goal-account').value=g.accountId||''; document.getElementById('goal-notes').value=g.notes||''; document.getElementById('goal-form-title').textContent='Edit Savings Goal'; document.getElementById('goal-submit-btn').textContent='Update Goal'; document.getElementById('goal-cancel-btn').style.display='inline-block'; }
+    function resetGoalForm() { document.getElementById('goal-edit-id').value=''; document.getElementById('goal-name').value=''; document.getElementById('goal-target').value=''; document.getElementById('goal-current').value='0'; document.getElementById('goal-notes').value=''; document.getElementById('goal-form-title').textContent='Add Custom Savings Goal'; document.getElementById('goal-submit-btn').textContent='Save Goal'; document.getElementById('goal-cancel-btn').style.display='none'; }
+    function deleteGoal(id) { const old=state.goals.find(x=>x.id===id); if(!old)return; state.goals=state.goals.filter(x=>x.id!==id); pushUndo(old.name,()=>state.goals.push(old)); markDirty(true); renderAll(); }
+    function advanceDate(ds, freq) { const d=new Date(ds+'T12:00:00'); if(freq==='weekly')d.setDate(d.getDate()+7); else if(freq==='monthly')d.setMonth(d.getMonth()+1); else if(freq==='quarterly')d.setMonth(d.getMonth()+3); else if(freq==='annually')d.setFullYear(d.getFullYear()+1); return d.toISOString().slice(0,10); }
+    function saveRecurring(e) { e.preventDefault(); const id=document.getElementById('rec-edit-id').value, obj={id:id||'rec_'+Date.now(),name:document.getElementById('rec-name').value.trim(),type:document.getElementById('rec-type').value,amount:parseFloat(document.getElementById('rec-amount').value)||0,freq:document.getElementById('rec-freq').value,nextDue:document.getElementById('rec-next').value,owner:document.getElementById('rec-owner').value,bucket:document.getElementById('rec-bucket').value,accountId:document.getElementById('rec-account').value}; if(id){const i=state.recurring.findIndex(x=>x.id===id);if(i>=0)state.recurring[i]=obj;}else state.recurring.push(obj); resetRecForm(); markDirty(true); renderAll(); toast('Recurring rule saved.'); }
+    function editRec(id) { const r=state.recurring.find(x=>x.id===id); if(!r)return; document.getElementById('rec-edit-id').value=r.id; document.getElementById('rec-name').value=r.name; document.getElementById('rec-type').value=r.type; document.getElementById('rec-amount').value=r.amount; document.getElementById('rec-freq').value=r.freq; document.getElementById('rec-next').value=r.nextDue; document.getElementById('rec-owner').value=r.owner; document.getElementById('rec-bucket').value=r.bucket; document.getElementById('rec-account').value=r.accountId||''; document.getElementById('rec-form-title').textContent='Edit Recurring Rule'; document.getElementById('rec-submit-btn').textContent='Update Rule'; document.getElementById('rec-cancel-btn').style.display='inline-block'; }
+    function resetRecForm() { document.getElementById('rec-edit-id').value=''; document.getElementById('rec-name').value=''; document.getElementById('rec-amount').value=''; document.getElementById('rec-next').value=todayStr(); document.getElementById('rec-form-title').textContent='Add Recurring Rule'; document.getElementById('rec-submit-btn').textContent='Add Rule'; document.getElementById('rec-cancel-btn').style.display='none'; }
+    function postDueRule(id) { const r=state.recurring.find(x=>x.id===id); if(!r)return; const tx={id:'tx_'+Date.now(),date:r.nextDue,description:r.name+' (Recurring)',type:r.type,amount:r.amount,owner:r.owner,bucket:r.bucket,accountId:r.accountId||'',cleared:false,adjustedBal:!!r.accountId,isCapital:false,propertyId:'',sa105Box:''}; state.transactions.unshift(tx); if(r.accountId)applyTxEffect(tx,false); r.nextDue=advanceDate(r.nextDue,r.freq); markDirty(true); renderAll(); toast(`Posted "${r.name}". Next due: ${r.nextDue}`); }
+    function deleteRec(id) { const old=state.recurring.find(x=>x.id===id); if(!old)return; state.recurring=state.recurring.filter(x=>x.id!==id); pushUndo(old.name,()=>state.recurring.push(old)); markDirty(true); renderAll(); }
+    function addWorkExp(e) { e.preventDefault(); state.workExpenses.unshift({id:'wk_'+Date.now(),date:document.getElementById('
